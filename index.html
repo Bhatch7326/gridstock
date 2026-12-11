@@ -302,12 +302,25 @@ function fitMult(skip){ // fair price per projected point by position and size, 
   for(const pos in M)M[pos]=M[pos].map(c=>c.n>30?c.a/c.p:1);
   const SL={};for(const p of D.players){if(p.s==skip||!M[p.p])continue;for(const [w,pr,act] of p.w)if(act!=null&&pr>=MIN_PROJ){const b=B.findIndex((x,i)=>pr>=x&&pr<B[i+1]);((SL[p.p]??=[])[b]??=[]).push([pr,act])}}
   const S={};for(const pos in M)S[pos]=M[pos].map((_,b)=>{const L=SL[pos]?.[b]||[];if(L.length<=30)return .9;let lo=.3,hi=2.5;for(let it=0;it<32;it++){const x=(lo+hi)/2;let v=0;for(const [pr,a] of L)v+=Math.min(a,2*x*pr)/(x*pr);if(v/L.length>1)lo=x;else hi=x}return (lo+hi)/2});
-  MULT={M,B,S}}
+  const RT={};for(const pos in SL)RT[pos]=(SL[pos]||[]).map(L=>(L||[]).map(([pr,a])=>a/pr).sort((x,y)=>x-y));
+  MULT={M,B,S,RT}}
+// chance a player at this projection scores more than x points, from how players at that level did in other seasons
+function pOver(r,x){const {RT,B}=MULT,b=B.findIndex((v,i)=>r.pr>=v&&r.pr<B[i+1]),A=RT?.[r.pos]?.[b];if(!A||A.length<30)return null;const t=x/r.pr;let lo=0,hi=A.length;while(lo<hi){const m=(lo+hi)>>1;if(A[m]<=t)lo=m+1;else hi=m}return (A.length-lo)/A.length}
 const SHORT_MK=.08;
-const shortPrice=r=>{const {S,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(.5,r.pr*(S?.[r.pos]?.[b]??.9)*(1-SHORT_MK-(r.pr<8?.05:0))*dmf('player',r.id))};
+const shortPrice0=r=>{const {S,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(.5,r.pr*(S?.[r.pos]?.[b]??.9)*(1-SHORT_MK-(r.pr<8?.05:0))*dmf('player',r.id))};
+const shortPrice=r=>{const base=shortPrice0(r),e=G?.live?EP[pKey(r.n,r.t)]:null;if(e==null)return base;return Math.min(base,shortPrice0({...r,pr:Math.max(1,e)}))};
 const isS=p=>p.side==='short';
 const pv=(p,x)=>isS(p)?p.sh*(2*p.price-Math.min(x,2*p.price)):p.sh*x; // value of a holding if the player scores x
-const playerPrice=r=>{const {M,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(1,r.pr*(M[r.pos]?.[b]??1)*(1+mk(r.pr))*dmf('player',r.id))};
+const ESPN_T={1:'ATL',2:'BUF',3:'CHI',4:'CIN',5:'CLE',6:'DAL',7:'DEN',8:'DET',9:'GB',10:'TEN',11:'IND',12:'KC',13:'LV',14:'LA',15:'MIA',16:'MIN',17:'NE',18:'NO',19:'NYG',20:'NYJ',21:'PHI',22:'ARI',23:'PIT',24:'LAC',25:'SF',26:'SEA',27:'TB',28:'WAS',29:'CAR',30:'JAX',33:'BAL',34:'HOU'};
+let EP={},ESRC='';
+async function loadESPN(){if(!G?.live)return;const w=nextWeek();if(!w)return;const C=window.GS_CONFIG||{};
+  const filt=JSON.stringify({players:{filterSlotIds:{value:[0,2,4,6]},filterStatsForTopScoringPeriodIds:{value:2,additionalValue:['00'+G.s,'10'+G.s,'11'+G.s+w]},limit:600,sortPercOwned:{sortPriority:1,sortAsc:false}}});
+  const tries=[()=>fetch(`https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${G.s}/segments/0/leaguedefaults/3?view=kona_player_info&scoringPeriodId=${w}`,{headers:{'X-Fantasy-Filter':filt}}),
+    ()=>C.url?fetch(`${C.url}/functions/v1/espn-proj?season=${G.s}&week=${w}`,{headers:{apikey:C.key,Authorization:'Bearer '+C.key}}):Promise.reject()];
+  for(const t of tries){try{const r=await t();if(!r.ok)continue;const j=await r.json();const L=Array.isArray(j)?j:(j.players||[]).map(x=>{const p=x.player||{};const s=(p.stats||[]).find(z=>z.scoringPeriodId===w&&z.statSourceId===1);return {n:p.fullName,t:p.proTeamId,pr:s?.appliedTotal}});
+      const m={};for(const p of L)if(p.pr!=null&&p.n)m[pKey(p.n,ESPN_T[p.t]||p.t)]=+p.pr;if(Object.keys(m).length>50){EP=m;ESRC='ESPN';QUIET=true;try{render()}finally{QUIET=false}return}}catch(e){}}}
+const playerPrice0=r=>{const {M,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(1,r.pr*(M[r.pos]?.[b]??1)*(1+mk(r.pr))*dmf('player',r.id))};
+const playerPrice=r=>{const base=playerPrice0(r),e=G?.live?EP[pKey(r.n,r.t)]:null;if(e==null)return base;return Math.max(base,playerPrice0({...r,pr:Math.max(1,e)}))};
 const MIN_PROJ=5,mk=pr=>MARKUP+(pr<8?.05:0); // low projections are the most volatile, so they carry an extra 5%
 const steps=()=>ST.seasons[G.s].steps;
 const nReg=s=>Math.max(...Object.keys(TW[s]).map(Number));
@@ -454,7 +467,7 @@ function rPlayers(){
   $('#pf').onclick=e=>{if(e.target.dataset.f){PF=e.target.dataset.f;rPlayers()}}}
 const POSC={QB:'#b23a48',RB:'#1d6fb8',WR:'#0b7a4b',TE:'#a35d00'};
 function playerRow(r){const own=G.ps.filter(p=>p.id===r.id&&p.w===nextWeek()).reduce((a,p)=>a+p.sh,0);
-  return `<button class="it" data-player="${esc(r.id)}"><span class="badge" style="background:linear-gradient(140deg,${POSC[r.pos]},color-mix(in srgb,${POSC[r.pos]} 45%,#000))">${esc(r.pos)}</span><span><span class="nm">${esc(r.n)}</span><span class="sub">${esc(NAMES[r.t]||r.t)} · projected ${r.pr.toFixed(1)} pts${own?` · you own ${own.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(r.price)}</b>${dchip('player',r.id)}<span class="mut">${started(nextWeek(),r.t)?(LIVE.on&&lp(r)!=null?`${lp(r).toFixed(1)} pts live`:'locked'):'per share'}</span></span></button>`}
+  return `<button class="it" data-player="${esc(r.id)}"><span class="badge" style="background:linear-gradient(140deg,${POSC[r.pos]},color-mix(in srgb,${POSC[r.pos]} 45%,#000))">${esc(r.pos)}</span><span><span class="nm">${esc(r.n)}</span><span class="sub">${esc(NAMES[r.t]||r.t)} · ${EP[pKey(r.n,r.t)]!=null&&G.live?`ESPN proj ${EP[pKey(r.n,r.t)].toFixed(1)}`:`projected ${r.pr.toFixed(1)}`} pts${own?` · you own ${own.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(r.price)}</b>${dchip('player',r.id)}<span class="mut">${started(nextWeek(),r.t)?(LIVE.on&&lp(r)!=null?`${lp(r).toFixed(1)} pts live`:'locked'):'per share'}</span></span></button>`}
 function resultCode(){const o={v:1,n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,[+x.sh.toFixed(4),+x.cost.toFixed(2)]])),ps:G.ps.map(p=>[p.n,p.w,+p.cost.toFixed(2)]),vals:G.vals.map(x=>+x.toFixed(2)),at:Date.now()};return 'GS1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 async function copyCode(){const c=resultCode();try{await navigator.clipboard.writeText(c);toast('Code copied. Text it to the organizer')}catch(e){openSheet(`<div class="hd"><h2 style="font-size:20px">Your results code</h2><button class="x" aria-label="Close">×</button></div><p class="note">Copy all of this and send it to the organizer.</p><textarea readonly style="width:100%;min-height:140px;font:13px monospace;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:10px">${esc(c)}</textarea>`)}}
 function rPort(){
@@ -517,7 +530,8 @@ function playerSheet(id){
   const g=(TW[G.s][w]||[]).find(x=>x.t===r.t);
   const lock=started(w,r.t);
   openSheet(`<div class="hd"><span class="badge" style="background:${POSC[r.pos]}">${esc(r.pos)}</span><div><h2 style="font-size:20px">${esc(r.n)}</h2><span class="note">${esc(NAMES[r.t]||r.t)}${g?` · Week ${w} ${g.h?'vs':'at'} ${esc(g.op)}`:''}</span></div><button class="x" aria-label="Close">×</button></div>
-    <div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span class="big">${fm(r.price)}</span><div class="note">per share</div></div><div style="text-align:right"><b>${r.pr.toFixed(1)} pts</b><div class="note">projected</div></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span class="big">${fm(r.price)}</span><div class="note">per share</div></div><div style="text-align:right"><b>${(EP[pKey(r.n,r.t)]??r.pr).toFixed(1)} pts</b><div class="note">${EP[pKey(r.n,r.t)]!=null?'ESPN projection':'projected'}</div></div></div>
+    ${(()=>{const e=EP[pKey(r.n,r.t)]??r.pr,a=pOver(r,e),b=pOver(r,r.price),c=pOver(r,shortPrice(r));if(a==null)return '';return `<div class="gauges" style="margin-top:12px;grid-template-columns:repeat(3,1fr)">${[[a,`Beats ${e.toFixed(1)} proj`],[b,`Beats ${r.price.toFixed(1)} (buy breakeven)`],[1-c,`Under ${shortPrice(r).toFixed(1)} (short wins)`]].map(([p,l])=>`<div class="gauge" style="padding:10px 6px"><b style="margin:0;font-size:20px">${Math.round(p*100)}%</b><span>${l}</span></div>`).join('')}</div><p class="note" style="margin-top:6px">Chances come from how players at this position and projection level actually scored in other seasons. A long share pays more than its price when he scores over ${r.price.toFixed(1)}.</p>`})()}
     ${past.length?`<div class="feed" style="margin:12px 0"><h3 style="font-size:15px">Recent weeks</h3>${past.reverse().map(x=>`<div class="r"><span>Week ${x.w} · projected ${x.p.toFixed(1)}</span><span class="${cls(x.a-x.p)}">${x.a.toFixed(1)} pts</span></div>`).join('')}</div>`:''}
     <p class="note" style="margin-top:10px">Each share pays $1 per fantasy point in Week ${w}. If ${esc(r.n.split(' ').pop())} scores ${r.pr.toFixed(0)}, a share pays $${r.pr.toFixed(0)}; a ${Math.round(r.pr*1.8)}-point week pays $${Math.round(r.pr*1.8)}.</p>
     ${lock?'<p class="stat" style="margin-top:12px">This game has kicked off, so this player is locked for the week.</p>':`<div class="seg" id="pseg" style="margin-top:12px"><button data-s="buy" class="on">Buy</button><button data-s="short">Short</button></div>${amountPicker(G.cash,Math.min(25,Math.floor(G.cash)))}<p class="note" id="pnote"></p><button class="btn" id="pgo">Buy shares</button>`}`,
@@ -642,7 +656,7 @@ async function start(){
   document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height),sp=document.createElement('span');sp.className='rp';sp.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.appendChild(sp);setTimeout(()=>sp.remove(),650)});
   document.addEventListener('pointermove',e=>{const c=e.target.closest?.('.card');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
-  G?showApp():showOnb();initShared();pollLive()}
+  G?showApp():showOnb();initShared();pollLive();loadESPN()}
 start();
 if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}})}
