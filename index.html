@@ -294,7 +294,8 @@ function fitMult(skip){ // fair price per projected point by position and size, 
   const B=[0,8,12,16,20,99],M={};for(const pos of ['QB','RB','WR','TE'])M[pos]=B.slice(0,-1).map(()=>({a:0,p:0,n:0}));
   for(const p of D.players){if(p.s==skip||!M[p.p])continue;for(const [w,pr,act] of p.w)if(act!=null){const b=B.findIndex((x,i)=>pr>=x&&pr<B[i+1]);const c=M[p.p][b];c.a+=act;c.p+=pr;c.n++}}
   for(const pos in M)M[pos]=M[pos].map(c=>c.n>30?c.a/c.p:1);MULT={M,B}}
-const playerPrice=r=>{const {M,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(1,r.pr*(M[r.pos]?.[b]??1)*(1+MARKUP))};
+const playerPrice=r=>{const {M,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(1,r.pr*(M[r.pos]?.[b]??1)*(1+mk(r.pr)))};
+const MIN_PROJ=5,mk=pr=>MARKUP+(pr<8?.05:0); // low projections are the most volatile, so they carry an extra 5%
 const steps=()=>ST.seasons[G.s].steps;
 const nReg=s=>Math.max(...Object.keys(TW[s]).map(Number));
 const lastK=()=>steps().length-1;
@@ -372,16 +373,18 @@ function rTeams(){
   <div class="chips" id="tf">${[['price','Top value'],['move','Biggest gainers'],['owned','My teams'],['az','A to Z']].map(([k,l])=>`<button data-f="${k}" class="${TF===k?'on':''}">${l}</button>`).join('')}</div>
   <div class="card list two" style="padding:6px">${(TF==='owned'?ts.filter(t=>G.team[t]):ts).map(teamRow).join('')||'<p class="empty">You don’t own any teams yet.</p>'}</div>`;
   $('#tf').onclick=e=>{if(e.target.dataset.f){TF=e.target.dataset.f;rTeams()}}}
-let PF='All',PQ='';
-function weekPlayers(){const w=nextWeek();if(!w)return [];return (PW[G.s]?.[w]||[]).map(r=>({...r,price:playerPrice(r)})).sort((a,b)=>b.price-a.price)}
+let PF='All',PQ='',PN=60;
+function weekPlayers(){const w=nextWeek();if(!w)return [];return (PW[G.s]?.[w]||[]).filter(r=>r.pr>=MIN_PROJ).map(r=>({...r,price:playerPrice(r)})).sort((a,b)=>b.price-a.price)}
 function rPlayers(){
   const el=$('#v-players'),w=nextWeek();
   if(!w){el.innerHTML=`<h2>Player shares</h2><div class="card empty">Player shares are for regular-season weeks. ${isEnd()?'The season is over.':'The playoffs are on: trade team stock instead.'}</div>`;return}
-  const all=weekPlayers(),L=all.filter(r=>(PF==='All'||r.pos===PF)&&(!PQ||r.n.toLowerCase().includes(PQ)||r.t.toLowerCase()===PQ)).slice(0,80);
+  const all=weekPlayers(),LA=all.filter(r=>(PF==='All'||r.pos===PF)&&(!PQ||r.n.toLowerCase().includes(PQ)||r.t.toLowerCase()===PQ)),nMatch=LA.length,L=LA.slice(0,PN);
   el.innerHTML=`<h2>Players for Week ${w}</h2><p class="note">Price is the projection, adjusted by how often players at that level beat it. Each share pays $1 per PPR fantasy point scored in Week ${w}.</p>
   <input type="search" id="pq" placeholder="Search a player or team" value="${esc(PQ)}" aria-label="Search players">
   <div class="chips" id="pf" style="margin-top:10px">${['All','QB','RB','WR','TE','Mine'].map(k=>`<button data-f="${k}" class="${PF===k?'on':''}">${k}</button>`).join('')}</div>
-  <div class="card list two" style="padding:6px" id="plist">${(PF==='Mine'?all.filter(r=>G.ps.some(p=>p.id===r.id&&p.w===w)):L).map(playerRow).join('')||'<p class="empty">No players match.</p>'}</div>`;
+  <div class="card list two" style="padding:6px" id="plist">${(PF==='Mine'?all.filter(r=>G.ps.some(p=>p.id===r.id&&p.w===w)):L).map(playerRow).join('')||'<p class="empty">No players match.</p>'}</div>
+  ${PF!=='Mine'&&nMatch>PN?`<button class="btn ghost" id="pmore">Show more players (${nMatch-PN} left)</button>`:''}<p class="note" style="text-align:center;margin-top:8px">${nMatch} players projected ${MIN_PROJ}+ points this week</p>`;
+  $('#pmore')&&($('#pmore').onclick=()=>{PN+=80;rPlayers()});
   $('#pq').oninput=e=>{PQ=e.target.value.trim().toLowerCase();const pos=e.target.selectionStart;rPlayers();const i=$('#pq');i.focus();i.setSelectionRange(pos,pos)};
   $('#pf').onclick=e=>{if(e.target.dataset.f){PF=e.target.dataset.f;rPlayers()}}}
 const POSC={QB:'#b23a48',RB:'#1d6fb8',WR:'#0b7a4b',TE:'#a35d00'};
@@ -441,7 +444,7 @@ function playerSheet(id){
 /* ---------- actions ---------- */
 function buyTeam(t,v){v=Math.min(v,G.cash);if(!(v>0))return;const sh=v/ask(t);G.fees=(G.fees||0)+v-sh*fair(t);G.cash-=v;const h=(G.team[t]??={sh:0,cost:0});h.sh+=sh;h.cost+=v;G.hist.unshift({t:`Bought ${NAMES[t]} stock`,v:-v});save();toast(`You own ${h.sh.toFixed(2)} shares of ${NAMES[t]}`)}
 function sellTeam(t,v){const h=G.team[t];if(!h)return;const sh=Math.min(h.sh,v/bid(t)),got=sh*bid(t),frac=sh/h.sh;G.fees=(G.fees||0)+sh*(fair(t)-bid(t));G.cash+=got;h.cost-=h.cost*frac;h.sh-=sh;if(h.sh<1e-6)delete G.team[t];G.hist.unshift({t:`Sold ${NAMES[t]} stock`,v:got});save();toast(`Sold for ${fm(got)}`)}
-function buyPlayer(r,v){v=Math.min(v,G.cash);if(!(v>0))return;G.fees=(G.fees||0)+v*MARKUP/(1+MARKUP);G.cash-=v;G.ps.push({id:r.id,n:r.n,pos:r.pos,t:r.t,w:nextWeek(),sh:v/r.price,cost:v,price:r.price,pr:r.pr});G.hist.unshift({t:`Bought ${r.n} (Week ${nextWeek()})`,v:-v});save();toast(`Locked in ${r.n} for Week ${nextWeek()}`)}
+function buyPlayer(r,v){v=Math.min(v,G.cash);if(!(v>0))return;G.fees=(G.fees||0)+v*mk(r.pr)/(1+mk(r.pr));G.cash-=v;G.ps.push({id:r.id,n:r.n,pos:r.pos,t:r.t,w:nextWeek(),sh:v/r.price,cost:v,price:r.price,pr:r.pr});G.hist.unshift({t:`Bought ${r.n} (Week ${nextWeek()})`,v:-v});save();toast(`Locked in ${r.n} for Week ${nextWeek()}`)}
 function play(){
   if(isEnd())return;const k0=G.k,w=nextWeek(),before=teamVal();G.k++;const lines=[];
   let paid=0;if(w){for(const p of G.ps.filter(p=>p.w===w)){const r=(PW[G.s][w]||[]).find(x=>x.id===p.id);if(!r||r.act==null){G.cash+=p.cost;lines.push([`${p.n}: did not play, refunded`,fm(p.cost),'mut']);G.hist.unshift({t:`${p.n} did not play in Week ${w} (refund)`,v:p.cost});continue}const pts=r.act;const pay=p.sh*pts;paid+=pay;G.cash+=pay;lines.push([`${p.n}: ${pts.toFixed(1)} pts`,(pay-p.cost>=0?'+':'')+fm(pay-p.cost),cls(pay-p.cost)]);G.hist.unshift({t:`${p.n} scored ${pts.toFixed(1)} in Week ${w}`,v:pay})}G.ps=G.ps.filter(p=>p.w!==w)}
