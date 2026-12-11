@@ -2,12 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GridStock</title>
 <meta name="claude:search" content="A play-money football stock market app. You start with $1,000, buy stock in NFL teams that pays out on wins and playoff runs, buy weekly shares in fantasy players priced at their projection, then play the season week by week to see your portfolio rise or fall. Mobile-first app with a bottom tab bar, trade sheets and a shareable season score, like a stock trading app for football fans.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Inter+Tight:wght@500..800&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#060807">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GridStock">
 <style>
 /* GridStock: dark trading terminal. Near-black ground, one neon green accent, glass cards with hairline borders,
    Inter Tight for numbers and titles, Inter for text. Phone: bottom tab bar. Tablet/desktop: left rail and a two-column dashboard. */
@@ -30,7 +37,7 @@ h3::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--ac
 p{margin:0 0 8px}
 .app{max-width:1240px;margin:0 auto;min-height:100vh;padding-bottom:96px}
 /* header */
-.top{position:sticky;top:0;z-index:5;padding:14px 16px;background:rgba(6,8,7,.72);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:5;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;background:rgba(6,8,7,.72);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}
 .top .row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;letter-spacing:-.02em}
 .logo i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:grid;place-items:center;box-shadow:0 0 18px rgba(61,255,143,.45)}
@@ -334,7 +341,7 @@ function rHome(){
   const hold=Object.keys(G.team).length;
   const tip=!hold&&!G.ps.length&&(G.k===0||G.live&&G.vals.length<2)?`<div class="card"><h3>Get started</h3><p>Buy a team you believe in on the <b>Teams</b> tab, and a few players for Week ${nextWeek()||''} on the <b>Players</b> tab. ${G.live?'Results come in from the real games after Monday night.':'Then come back and press Play.'}</p><div class="split"><button class="btn" data-go="teams">Browse teams</button><button class="btn ghost" data-go="players">Browse players</button></div></div>`:'';
   const tvv=total(),parts=[['Cash',G.cash,'#8b9690'],['Team stock',teamVal(),'#3dff8f'],['Player shares',psVal(),'#5ab4ff']];
-  el.innerHTML=`${ticker()}<div class="dash"><div>${tip}
+  el.innerHTML=`${ticker()}<div class="dash"><div>${installCard()}${tip}
   <div class="card">${waiting()?`<h3>Week ${G.k+1} is live</h3><p>Pick your players and teams before their games kick off; each one locks at kickoff. Results come in after Monday night's game, usually by Tuesday morning. Come back then to see how you did.</p><p class="note">${nextKick()}</p>`:pl?`<button class="btn play" id="playBtn">${esc(pl)} ▶</button><p class="note" style="margin:10px 0 0;text-align:center">${pend.length?`${pend.length} player share${pend.length>1?'s':''} ride on ${esc(steps()[G.k+1].lab)}. `:''}${hold?`Your ${hold} team stock${hold>1?'s':''} will reprice.`:'Your team stocks reprice after every game.'}</p>`:`<h3>Season over</h3><p>You finished with <b>${fm(total())}</b>, ${pc(total()/1000-1)} on your $1,000.</p><button class="btn" id="shareBtn">Copy my score for the group chat</button><p></p><button class="btn ghost" id="againBtn">Play another season</button>`}</div>
   <div class="card"><h3>Your season</h3><div class="fig big" id="hChart"></div></div></div><div>
   <div class="card"><h3>Your mix</h3><div class="mix">${parts.map(([n,v,c])=>`<i style="background:${c}" data-w="${(v/tvv*100).toFixed(2)}"></i>`).join('')}</div><div class="legend">${parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} <b>${fm(v,0)}</b></span>`).join('')}</div></div>
@@ -342,10 +349,15 @@ function rHome(){
   <div class="card"><h3>Hot right now</h3><div class="list">${movers().map(teamRow).join('')}</div></div></div></div>`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.mix i').forEach(i=>i.style.width=i.dataset.w+'%')));
   lineChart($('#hChart'),G.vals,G.vals.map((_,i)=>i===G.vals.length-1?'Now':G.k-(G.vals.length-1-i)>=0?stepName(G.k-(G.vals.length-1-i)):'Start'));
+  $('#insX')&&($('#insX').onclick=()=>{localStorage.setItem('gs-ins','x');$('#insCard').remove()});$('#insGo')&&($('#insGo').onclick=async()=>{DEFER.prompt();const r=await DEFER.userChoice;DEFER=null;if(r.outcome==='accepted')localStorage.setItem('gs-ins','x');render()});
   $('#playBtn')&&($('#playBtn').onclick=play);$('#shareBtn')&&($('#shareBtn').onclick=share);$('#againBtn')&&($('#againBtn').onclick=()=>{showOnb()});
 }
 function nextKick(){const w=G.k+1,now=Date.now(),ks=TEAMS.map(t=>KO(w,t)).filter(x=>x&&x>now).sort((a,b)=>a-b);if(!ks.length)return 'All of this week’s games have kicked off.';const d=new Date(ks[0]);return `Next kickoff: ${d.toLocaleString(undefined,{weekday:'long',hour:'numeric',minute:'2-digit'})}.`}
 function movers(){if(G.k===0)return [...TEAMS].sort((a,b)=>fair(b)-fair(a)).slice(0,4);const ch=t=>fair(t)/Math.max(.05,fair(t,G.k-1))-1;return [...TEAMS].sort((a,b)=>Math.abs(ch(b))-Math.abs(ch(a))).slice(0,4)}
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let DEFER=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;if(VIEW==='home'&&G)render()});
+function installCard(){if(STANDALONE||localStorage.getItem('gs-ins')==='x')return '';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  return `<div class="card" id="insCard" style="border-color:rgba(61,255,143,.35)"><div style="display:flex;gap:12px;align-items:center"><img src="icon-192.png" alt="" width="44" height="44" style="border-radius:11px;flex:none"><div style="flex:1"><b>Put GridStock on your home screen</b><div class="note">${DEFER?'Opens full screen like a real app.':ios?'In Safari, tap the Share button <b style="color:var(--ink)">⬆︎</b>, then <b style="color:var(--ink)">Add to Home Screen</b>.':'In Chrome, tap the <b style="color:var(--ink)">⋮</b> menu, then <b style="color:var(--ink)">Add to Home screen</b> (or Install app).'}</div></div><button class="x" id="insX" aria-label="Dismiss" style="background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;width:36px;height:36px">×</button></div>${DEFER?'<button class="btn" id="insGo" style="margin-top:12px">Install app</button>':''}</div>`}
 function ticker(){const ch=t=>G.k?fair(t)/Math.max(.05,fair(t,G.k-1))-1:0;const it=[...TEAMS].sort((a,b)=>fair(b)-fair(a)).map(t=>{const c=ch(t);return `<button class="tk" data-team="${t}">${t} <em>${fm(ask(t))}</em> <span class="${cls(c)}">${c>0?'▲':c<0?'▼':''} ${G.k?pc(c):'—'}</span></button>`}).join('');return `<div class="ticker" aria-label="Team prices"><div class="tk-in">${it}${it}</div></div>`}
 function badge(t){const c=DIVC[divOf(t)]||'#444';return `<span class="badge" style="background:linear-gradient(140deg,${c},color-mix(in srgb,${c} 45%,#000))">${esc(t)}</span>`}
 function teamRow(t){const p=ask(t),pv=G.k?fair(t,G.k-1):fair(t),ch=pv>.05?fair(t)/pv-1:0,h=G.team[t];
@@ -525,6 +537,7 @@ async function start(){
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
   G?showApp():showOnb();initShared()}
 start();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
