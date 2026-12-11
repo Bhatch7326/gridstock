@@ -325,17 +325,20 @@ function renderLive(){const el=$('#t-live');const groups=[...new Set(BOARD.map(g
   const all=BOARD,tot=a=>a.reduce((x,r)=>x+(1000-V(r)),0),fees=a=>a.reduce((x,r)=>x+(+r.fees||0),0);
   const profit=tot(rows),fee=fees(rows),luck=profit-fee;
   const ps=rows.flatMap(r=>r.ps||[]),lo=ps.filter(p=>p.sd!=='s').reduce((a,p)=>a+(+p.cost),0),sh=ps.filter(p=>p.sd==='s').reduce((a,p)=>a+(+p.cost),0);
-  const ex={};for(const r of rows)for(const [t,x] of Object.entries(r.team||{}))ex[t]=(ex[t]||0)+(+x.sh);
-  const exl=Object.entries(ex).map(([t,s])=>[t,s,s*MAXPAY()]).sort((a,b)=>b[2]-a[2]).slice(0,8);
+  const ex={},exc={};for(const r of rows)for(const [t,x] of Object.entries(r.team||{})){ex[t]=(ex[t]||0)+(+x.sh);exc[t]=(exc[t]||0)+(+x.cost)}
+  const sv=LBG.split(' ')[0],cur=D?.stock?.seasons?.[sv]?.steps?.at(-1),TI=t=>D?D.stock.teams.indexOf(t):-1;
+  const winsLeft=t=>{if(!D)return {w:0,left:17};let w=0,g=0,tot=0;for(const r of D.games)if(r[0]==sv&&r[2]===t){tot++;if(r[8]!=null){g++;w+=r[8]}}return {w,left:tot-g}};
+  const sbPay=t=>{const x=winsLeft(t);return W8.ew*(x.w+x.left)+W8.po+W8.wc+W8.dv+W8.cf+W8.sb};
+  const exl=Object.entries(ex).map(([t,s])=>{const pay=s*sbPay(t),i=TI(t);return [t,s,pay,pay-exc[t],cur&&i>=0?cur.c.sb[i]:null,cur&&i>=0?s*cur.p[i]:null]}).sort((a,b)=>b[3]-a[3]).slice(0,8);
   el.innerHTML=`<h2>House profit and loss</h2><p class="note">The house is the other side of every trade. Profit is what players have lost, counting open positions at today's value${rows.some(r=>r.lv!=null)?' (live values during games are provisional)':''}. Updates live as people play.</p>
   <div class="chips">${groups.map(g=>`<button data-g="${esc(g)}" class="${g===LBG?'on':''}">${esc(g)}</button>`).join('')}</div>
   <div class="kpis"><div class="kpi"><span>House profit, ${esc(LBG||'no board')}</span><b class="${cls(profit)}">${fm(profit,2)}</b><span>${rows.length} player${rows.length===1?'':'s'}</span></div>
   <div class="kpi"><span>Spread and markup earned</span><b>${fm(fee,2)}</b><span>the built-in edge</span></div>
-  <div class="kpi"><span>Results luck</span><b class="${cls(luck)}">${fm(luck,2)}</b><span>how outcomes broke for the house</span></div>
+  <div class="kpi"><span>Results luck (incl. team marks)</span><b class="${cls(luck)}">${fm(luck,2)}</b><span>how outcomes broke for the house</span></div>
   <div class="kpi"><span>Player shares riding</span><b>${fm(lo+sh)}</b><span>${fm(lo)} long · ${fm(sh)} short</span></div>
   <div class="kpi"><span>All boards combined</span><b class="${cls(tot(all))}">${fm(tot(all),2)}</b><span>${all.length} players · ${fm(fees(all))} earned</span></div></div>
   <div class="dash"><div><div class="card"><h3>House result by player</h3><div id="lbars"></div></div></div>
-  <div><div class="card"><h3>Biggest risk if a team wins it all</h3><div class="feed">${exl.length?exl.map(([t,s,mx])=>`<div class="r"><span>${esc(NAMES[t]||t)} · ${s.toFixed(1)} shares</span><span class="dn">up to ${fm(mx)}</span></div>`).join(''):'<p class="note">No team stock held.</p>'}</div></div>
+  <div><div class="card"><h3>If a team wins the Super Bowl</h3><p class="note">What the house would pay on that team's stock if it wins every remaining game and the title, minus what customers paid for it. Each share pays about ${fm(W8.sb+W8.cf+W8.dv+W8.wc+W8.po)} in playoff and title bonuses, so a few hundred dollars of a long shot adds up fast. The odds column shows how likely that is.</p><div class="scroll"><table><thead><tr><th>Team</th><th class="r">Shares</th><th class="r">Paid in</th><th class="r">Would pay</th><th class="r">House net</th><th class="r">SB odds</th><th class="r">Fair value now</th></tr></thead><tbody>${exl.length?exl.map(([t,s,pay,net,sb,fv])=>`<tr><td>${esc(t)}</td><td class="r">${s.toFixed(1)}</td><td class="r">${fm(exc[t])}</td><td class="r">${fm(pay)}</td><td class="r dn">-${fm(net)}</td><td class="r">${sb==null?'':(sb*100).toFixed(sb<.01?1:0)+'%'}</td><td class="r">${fv==null?'':fm(fv)}</td></tr>`).join(''):'<tr><td colspan="7" class="note">No team stock held.</td></tr>'}</tbody></table></div></div>
   <div class="card"><h3>Players</h3><div class="scroll"><table><thead><tr><th>Name</th><th class="r">Value</th><th class="r">Fees paid</th><th class="r">Last seen</th></tr></thead><tbody>${rows.sort((a,b)=>V(b)-V(a)).map(r=>`<tr><td>${esc(r.n||'Player')}</td><td class="r ${cls(V(r)-1000)}">${fm(V(r),2)}</td><td class="r">${fm(+r.fees||0,2)}</td><td class="r mut">${r.up?new Date(r.up).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}</td></tr>`).join('')}</tbody></table></div></div></div></div>`;
   el.querySelector('.chips').onclick=e=>{if(e.target.dataset.g){LBG=e.target.dataset.g;renderLive()}};
   bars($('#lbars'),rows.map(r=>[r.n||'Player',1000-V(r)]).sort((a,b)=>b[1]-a[1]))}
@@ -346,7 +349,7 @@ async function loadData(){try{D=await (await fetch('data.json',{cache:'no-store'
   for(const p of D.players)for(const [w,pr,act] of p.w)if(act!=null&&pr>=5)((PW[p.s]??={})[w]??=[]).push({id:p.i,pos:p.p,pr,act});
   const tot=Object.keys(W8).reduce((a,k)=>a+W8[k]*CNT[k],0);for(const k in W8)W8[k]*=1176/tot;
   for(const s in D.stock.seasons)for(const st of D.stock.seasons[s].steps)st.p=D.stock.teams.map((_,i)=>Object.keys(W8).reduce((a,k)=>a+W8[k]*st.c[k][i],0));
-  if(!$('#t-lab').hidden)initLab()}
+  if(!$('#t-lab').hidden)initLab();if(BOARD.length)renderLive()}
 const BK=[0,8,12,16,20,99],bk=pr=>BK.findIndex((x,i)=>pr>=x&&pr<BK[i+1]);
 function fitMult(skip){const M={},L={};for(const s in PW){if(+s===skip)continue;for(const w in PW[s])for(const r of PW[s][w]){const k=r.pos+bk(r.pr);const c=(M[k]??=[0,0,0]);c[0]+=r.act;c[1]+=r.pr;c[2]++;(L[k]??=[]).push([r.pr,r.act])}}
   const lm={},sm={};for(const k in M){lm[k]=M[k][2]>30?M[k][0]/M[k][1]:1;const A=L[k];if(A.length<=30){sm[k]=.9;continue}let lo=.3,hi=2.5;for(let it=0;it<30;it++){const x=(lo+hi)/2;let v=0;for(const [pr,a] of A)v+=Math.min(a,2*x*pr)/(x*pr);if(v/A.length>1)lo=x;else hi=x}sm[k]=(lo+hi)/2}return {lm,sm}}
