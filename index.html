@@ -326,7 +326,13 @@ function record(t,k=G.k){const st=steps()[k];const w=st.wins[TI(t)];let g=0;for(
 
 /* ---------- state ---------- */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}pushBoard()};
-function newGame(name,s){const live=!ST.seasons[s].done;G={name:name||'Player',s:+s,live,k:live?ST.seasons[s].steps.length-1:0,cash:1000,team:{},ps:[],hist:[],vals:[1000],log:[],fees:0};fitMult(G.s);save()}
+// Dec 11 2026 payout change: convert team holdings at equal dollar value (old sell price -> new sell price), cost basis kept
+function migrate(){if((G.pv||1)>=2)return;const L=D.legacy;if(L&&Object.keys(G.team).length){const c=(+G.s===L.s&&G.k===L.k)?L.c:steps()[G.k].c;
+  const oldBid=t=>{const i=TI(t);const f=Object.keys(L.w).reduce((a,k)=>a+L.w[k]*c[k][i],0);return isEnd()?f:f*(1-SPREAD)};
+  let moved=[];for(const [t,h] of Object.entries(G.team)){const v=h.sh*oldBid(t),nb=bid(t);if(nb>0){h.sh=v/nb;moved.push(t)}}
+  if(moved.length)G.hist.unshift({t:`Team stock converted to the new payout at equal value (${moved.join(', ')})`,v:0})}
+  G.pv=2;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function newGame(name,s){const live=!ST.seasons[s].done;G={pv:2,name:name||'Player',s:+s,live,k:live?ST.seasons[s].steps.length-1:0,cash:1000,team:{},ps:[],hist:[],vals:[1000],log:[],fees:0};fitMult(G.s);save()}
 const teamVal=()=>Object.entries(G.team).reduce((a,[t,h])=>a+h.sh*bid(t),0);
 const psVal=()=>G.ps.reduce((a,p)=>a+p.cost,0);
 const total=()=>G.cash+teamVal()+psVal();
@@ -617,7 +623,7 @@ async function start(){
   $('#boot').remove();
   const seas=Object.keys(ST.seasons).filter(s=>ST.seasons[s].done).sort().reverse(),live=Object.keys(ST.seasons).find(s=>!ST.seasons[s].done);
   $('#oSeason').innerHTML=(live?`<option value="${live}">${live} live season: Week ${ST.seasons[live].steps.length} is on now</option>`:'')+seas.map(s=>`<option value="${s}">${s} season replay (play it week by week now)</option>`).join('');
-  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&ST.seasons[j.s]&&typeof j.cash==='number'){G=j;G.fees??=0;fitMult(G.s)}}catch(e){}
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&ST.seasons[j.s]&&typeof j.cash==='number'){G=j;G.fees??=0;fitMult(G.s);migrate()}}catch(e){}
   $('#oGo').onclick=()=>{newGame($('#oName').value.trim().slice(0,20),$('#oSeason').value);VIEW='home';showApp();pollLive();toast('You have $1,000. Go build a portfolio!')};
   $('#tabs').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;VIEW=b.dataset.v;render();window.scrollTo({top:0})};
   document.body.addEventListener('click',e=>{const t=e.target.closest('[data-team]');if(t&&!t.closest('.sheet')){teamSheet(t.dataset.team);return}const p=e.target.closest('[data-player]');if(p){playerSheet(p.dataset.player);return}const ho=e.target.closest('[data-hold]');if(ho){holdSheet(ho.dataset.hold);return}const g=e.target.closest('[data-go]');if(g){VIEW=g.dataset.go;render()}});
