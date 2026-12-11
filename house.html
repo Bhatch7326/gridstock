@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GridStock owner sign-in</title>
+<meta name="robots" content="noindex">
+<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:light-dark(#f3f6f4,#08100c);color:light-dark(#101512,#eef3ef)}main{max-width:420px;margin:0 auto;padding:48px 20px}h1{font-size:28px;margin:0 0 8px}input,button{font:16px system-ui,sans-serif;width:100%;min-height:48px;border-radius:12px;box-sizing:border-box}input{border:1px solid #c9d3cd;padding:0 14px;margin:12px 0;background:transparent;color:inherit}button{border:0;background:#0b6b3a;color:#fff;font-weight:700;cursor:pointer}p.n{font-size:14px;opacity:.75}</style>
+<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script></head>
+<body><main><h1>Owner sign-in</h1><p class="n">Sign in to see the house view on the Leaders tab. Only the owner's email is allowed.</p>
+<form id="f"><input type="email" id="e" required placeholder="Your email" autocomplete="email"><button>Email me a sign-in link</button></form><p id="m" class="n"></p></main>
+<script>
+{const C=window.GS_CONFIG||{},m=document.getElementById('m');
+document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();if(!window.supabase||!C.url){m.textContent='Not set up yet.';return}
+ const sb=window.supabase.createClient(C.url,C.key);const to=new URL('index.html',location.href).href;
+ const {error}=await sb.auth.signInWithOtp({email:document.getElementById('e').value.trim(),options:{emailRedirectTo:to}});
+ m.textContent=error?'That did not work: '+error.message:'Check your email and tap the link on this device. It opens GridStock with the house view on the Leaders tab.'}}
+</script></body></html>

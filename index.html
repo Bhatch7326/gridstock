@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GridStock</title>
+<meta name="claude:search" content="A play-money football stock market app. You start with $1,000, buy stock in NFL teams that pays out on wins and playoff runs, buy weekly shares in fantasy players priced at their projection, then play the season week by week to see your portfolio rise or fall. Mobile-first app with a bottom tab bar, trade sheets and a shareable season score, like a stock trading app for football fans.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday consumer app: friendly, quick, confident; a trading app that speaks football
+   IDEA a stadium scoreboard in your pocket: big numbers, green field band, ticker of results
+   PICTURE the portfolio value card with its season chart on Home; each asset's price chart in its sheet
+   COLOUR turf green #0b6b3a field band, white/near-black ground, mint up, signal red down
+   TYPE Archivo wide 800 for numbers and titles, Archivo 400 for text
+   LAYOUT one 560px app column, sticky header, bottom tab bar, bottom sheets for trades; same on phone and laptop */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f4,#08100c);--card:light-dark(#fff,#111a15);--ink:light-dark(#101512,#eef3ef);--mut:light-dark(#5f6b64,#97a39c);--line:light-dark(#e2e8e4,#223029);--turf:#0b6b3a;--turf2:light-dark(#0b6b3a,#19a35c);--up:light-dark(#0a8f4a,#3ddc84);--dn:light-dark(#d9002a,#ff5c70);--chip:light-dark(#eef3f0,#1a251f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:560px;margin:0 auto;min-height:100%;padding-bottom:84px}
+h1,h2,h3,.n{font-family:Archivo,system-ui,sans-serif;font-stretch:112%}
+h2{font-size:24px;line-height:1.1;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 8px}
+.top{background:var(--turf);color:#fff;padding:14px 16px 16px;position:sticky;top:0;z-index:5}
+.top .row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.logo{font-weight:800;font-stretch:125%;font-size:20px;letter-spacing:-.01em}
+.wk{font-size:14px;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:20px;white-space:nowrap}
+.val{margin-top:10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.val b{font-size:clamp(30px,8vw,40px);font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;line-height:1}
+.val span{font-size:15px;font-weight:600;white-space:nowrap}
+.val small{font-size:13px;opacity:.85;flex-basis:100%}
+main{padding:14px 14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.btn{font:700 16px Archivo,system-ui,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--turf2);color:#fff;cursor:pointer;width:100%}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn.red{background:var(--dn)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.play{display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;min-height:56px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:6;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .in{display:grid;grid-template-columns:repeat(5,1fr);max-width:560px;width:100%}
+.tabs button{background:none;border:0;color:var(--mut);font:600 13px Archivo,system-ui,sans-serif;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.tabs button.on{color:var(--turf2)}
+.tabs svg{width:24px;height:24px}
+.list{display:grid}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;text-align:left;color:inherit;font:inherit;width:100%}
+.it:last-child{border-bottom:0}
+.it:hover{background:var(--chip)}
+.badge{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;font-stretch:112%;color:#fff}
+.nm,.sub{display:block}
+.nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px{text-align:right;font-variant-numeric:tabular-nums}
+.px b{display:block;font-size:17px;font-stretch:112%}
+.px span{font-size:13px;font-weight:600}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:0 14px;min-height:38px;font:600 14px Archivo,system-ui,sans-serif;cursor:pointer}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=search],input[type=text],input[type=number],select{font:16px Archivo,system-ui,sans-serif;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.fig{position:relative;height:150px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.big{height:170px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--chip);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:18px;font-stretch:112%;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mut)}
+.feed .r{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.feed .r:last-child{border-bottom:0}
+.feed .r span:last-child{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92%;overflow-y:auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet .hd{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sheet .hd .x{margin-left:auto;background:var(--chip);border:0;color:var(--ink);width:40px;height:40px;border-radius:50%;font-size:22px;cursor:pointer;flex:none}
+.big{font-size:36px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;line-height:1}
+.amts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.amts button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Archivo,system-ui,sans-serif;cursor:pointer}
+.amts button.on{border-color:var(--turf2);background:color-mix(in srgb,var(--turf2) 14%,var(--card))}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:12px;padding:4px;gap:4px;margin-bottom:10px}
+.seg button{min-height:42px;border:0;border-radius:9px;background:none;color:var(--ink);font:700 15px Archivo,system-ui,sans-serif;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.note{font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.empty{text-align:center;padding:22px 8px;color:var(--mut)}
+.onb{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px 20px;max-width:560px;margin:0 auto}
+.onb h1{font-size:clamp(34px,9vw,48px);line-height:1.02;margin:0 0 12px;letter-spacing:-.02em;font-weight:800}
+.steps{display:grid;gap:10px;margin:18px 0}
+.steps div{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}
+.steps i{width:36px;height:36px;border-radius:50%;background:var(--turf2);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:800}
+.lbl{font-size:14px;font-weight:600;margin:12px 0 6px;display:block}
+.foot{text-align:center;font-size:13px;color:var(--mut);padding:10px 0 20px}
+.foot a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="boot" class="onb"><h1>GridStock</h1><p class="mut">Loading the football market… <span id="prog"></span></p></div>
+<div id="onb" class="onb" hidden>
+  <h1>Own a piece of your team.</h1>
+  <p class="mut" style="font-size:17px">A play-money stock market for football. Start with $1,000 and see if you can beat your friends.</p>
+  <div class="steps">
+    <div><i>1</i><span><b>Buy team stock.</b> It pays out at season's end for wins and playoff runs, and the price moves every week. A Super Bowl champ pays out big.</span></div>
+    <div><i>2</i><span><b>Buy player shares.</b> Priced at their fantasy projection: 20 projected points is about $20 a share. Each share pays $1 per point they actually score that week.</span></div>
+    <div><i>3</i><span><b>Play the week.</b> Real results from a past NFL season come in one week at a time. Sell anytime, and see where you finish.</span></div>
+  </div>
+  <label class="lbl" for="oName">Your name</label><input type="text" id="oName" maxlength="20" placeholder="So friends know who won" autocomplete="nickname">
+  <label class="lbl" for="oSeason">Season to play</label><select id="oSeason"></select>
+  <p></p><button class="btn play" id="oGo">Start with $1,000</button>
+  <p class="note" style="margin-top:10px;text-align:center">Play money only. Results are real NFL games; you'll see them one week at a time.</p>
+</div>
+<div id="app" class="app" hidden>
+  <div class="top"><div class="row1"><span class="logo">GridStock</span><span class="wk" id="wk"></span></div>
+    <div class="val"><b id="tv">$1,000</b><span id="tc"></span><small id="tsub"></small></div></div>
+  <main>
+    <section id="v-home"></section>
+    <section id="v-teams" hidden></section>
+    <section id="v-players" hidden></section>
+    <section id="v-port" hidden></section>
+    <section id="v-lead" hidden></section>
+    <div class="foot"><span id="who"></span> · <button id="restart" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:36px">New game</button><br>Play money. Data from public NFL stats (nflverse). Not affiliated with the NFL.</div>
+  </main>
+</div>
+<nav class="tabs" id="tabs" hidden><div class="in">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-v="teams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Teams</button>
+  <button data-v="players"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Players</button>
+  <button data-v="port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Portfolio</button>
+  <button data-v="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>Leaders</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+<div id="sheet" class="sheet-bg" hidden></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fm=(v,d=2)=>(v<-.004?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const f0=v=>fm(v,0);
+const pc=v=>(v>0?'+':'')+(v*100).toFixed(1)+'%';
+const cls=v=>v>.0001?'up':v<-.0001?'dn':'mut';
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const NAMES={ARI:'Arizona Cardinals',ATL:'Atlanta Falcons',BAL:'Baltimore Ravens',BUF:'Buffalo Bills',CAR:'Carolina Panthers',CHI:'Chicago Bears',CIN:'Cincinnati Bengals',CLE:'Cleveland Browns',DAL:'Dallas Cowboys',DEN:'Denver Broncos',DET:'Detroit Lions',GB:'Green Bay Packers',HOU:'Houston Texans',IND:'Indianapolis Colts',JAX:'Jacksonville Jaguars',KC:'Kansas City Chiefs',LA:'Los Angeles Rams',LAC:'Los Angeles Chargers',LV:'Las Vegas Raiders',MIA:'Miami Dolphins',MIN:'Minnesota Vikings',NE:'New England Patriots',NO:'New Orleans Saints',NYG:'New York Giants',NYJ:'New York Jets',PHI:'Philadelphia Eagles',PIT:'Pittsburgh Steelers',SEA:'Seattle Seahawks',SF:'San Francisco 49ers',TB:'Tampa Bay Buccaneers',TEN:'Tennessee Titans',WAS:'Washington Commanders'};
+const DIVC={'AFC East':'#c8102e','AFC North':'#d35400','AFC South':'#0b7a75','AFC West':'#7a1fa2','NFC East':'#1d4ed8','NFC North':'#2f6f2a','NFC South':'#b8860b','NFC West':'#9c2f5a'};
+const W8={ew:.5,po:10,wc:20,dv:50,cf:100,sb:300},CNT={ew:272,po:14,wc:8,dv:4,cf:2,sb:1};
+const SPREAD=.03,MARKUP=.05,KEY='gridstock-v1';
+let D,ST,TEAMS,TW={},PW={},MULT={},G=null;
+
+/* ---------- data ---------- */
+async function load(){
+  let j;if(window.__DATA)j=window.__DATA;else{const r=await fetch('data.json',{cache:'no-store'});const rd=r.body.getReader();let got=0,parts=[];for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#prog').textContent=Math.round(got/1024)+' KB'}const b=new Uint8Array(got);let o=0;for(const p of parts){b.set(p,o);o+=p.length}j=JSON.parse(new TextDecoder().decode(b))}
+  D=j;ST=D.stock;TEAMS=ST.teams;
+  const tot=Object.keys(W8).reduce((a,k)=>a+W8[k]*CNT[k],0);for(const k in W8)W8[k]*=1176/tot;
+  for(const s in ST.seasons)for(const st of ST.seasons[s].steps)st.p=TEAMS.map((_,i)=>Object.keys(W8).reduce((a,k)=>a+W8[k]*st.c[k][i],0));
+  for(const [s,w,t,op,h,ip,act] of D.games)((TW[s]??={})[w]??=[]).push({t,op,h,ip,act});
+  for(const p of D.players)for(const [w,pr,act] of p.w)((PW[p.s]??={})[w]??=[]).push({id:p.i,n:p.n,pos:p.p,t:p.t,pr,act,s:p.s});
+}
+function fitMult(skip){ // fair price per projected point by position and size, learned from other seasons
+  const B=[0,8,12,16,20,99],M={};for(const pos of ['QB','RB','WR','TE'])M[pos]=B.slice(0,-1).map(()=>({a:0,p:0,n:0}));
+  for(const p of D.players){if(p.s==skip||!M[p.p])continue;for(const [w,pr,act] of p.w)if(act!=null){const b=B.findIndex((x,i)=>pr>=x&&pr<B[i+1]);const c=M[p.p][b];c.a+=act;c.p+=pr;c.n++}}
+  for(const pos in M)M[pos]=M[pos].map(c=>c.n>30?c.a/c.p:1);MULT={M,B}}
+const playerPrice=r=>{const {M,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(1,r.pr*(M[r.pos]?.[b]??1)*(1+MARKUP))};
+const steps=()=>ST.seasons[G.s].steps;
+const nReg=s=>Math.max(...Object.keys(TW[s]).map(Number));
+const lastK=()=>steps().length-1;
+const isEnd=()=>done()&&G.k>=lastK();
+const waiting=()=>!done()&&G.k>=lastK();
+const KO=(w,t)=>D.ko?.[w+'-'+t];
+const started=(w,t)=>G.live&&KO(w,t)!=null&&KO(w,t)<=Date.now();
+const tLocked=t=>G.live&&waiting()&&started(G.k+1,t);
+const done=()=>ST.seasons[G.s].done;
+const TI=t=>TEAMS.indexOf(t);
+const divOf=t=>Object.entries(ST.div).find(([k,v])=>v.includes(t))?.[0]||'';
+const fair=(t,k=G.k)=>steps()[k].p[TI(t)];
+const ask=t=>isEnd()?fair(t):fair(t)*(1+SPREAD),bid=t=>isEnd()?fair(t):fair(t)*(1-SPREAD);
+const nextWeek=()=>G.k<nReg(G.s)?G.k+1:null; // week whose player shares are on sale
+const stepName=k=>{const l=steps()[k].lab;return l==='Preseason'?'Preseason':l};
+function record(t,k=G.k){const st=steps()[k];const w=st.wins[TI(t)];let g=0;for(const wk in TW[G.s])if(+wk<=Math.min(k,nReg(G.s)))for(const r of TW[G.s][wk])if(r.t===t&&r.act!=null)g++;const W=Math.floor(w),T=w%1?1:0;return `${W}–${g-W-T}${T?'–1':''}`}
+
+/* ---------- state ---------- */
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}pushBoard()};
+function newGame(name,s){const live=!ST.seasons[s].done;G={name:name||'Player',s:+s,live,k:live?ST.seasons[s].steps.length-1:0,cash:1000,team:{},ps:[],hist:[],vals:[1000],log:[],fees:0};fitMult(G.s);save()}
+const teamVal=()=>Object.entries(G.team).reduce((a,[t,h])=>a+h.sh*bid(t),0);
+const psVal=()=>G.ps.reduce((a,p)=>a+p.cost,0);
+const total=()=>G.cash+teamVal()+psVal();
+
+/* ---------- render shell ---------- */
+let VIEW='home';
+function render(){
+  const tv=total(),ch=tv/1000-1;
+  $('#tv').textContent=fm(tv);$('#tc').innerHTML=`<span style="color:${ch>=0?'#9dffc6':'#ffc2ca'}">${ch>=0?'▲':'▼'} ${pc(ch)}</span>`;
+  $('#tsub').textContent=`${fm(G.cash)} cash · ${fm(teamVal())} team stock · ${fm(psVal())} player shares`;
+  $('#wk').textContent=G.live?`${G.s} live · Week ${G.k+1}`:`${G.s} · ${stepName(G.k)}`;$('#who').textContent=G.name;
+  for(const v of ['home','teams','players','port','lead'])$('#v-'+v).hidden=v!==VIEW;
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));
+  ({home:rHome,teams:rTeams,players:rPlayers,port:rPort,lead:rLead})[VIEW]()}
+
+function playLabel(){if(isEnd()||waiting())return null;if(G.live)return `See ${steps()[G.k+1].lab} results`;const nx=steps()[G.k+1].lab;return nx.startsWith('Week ')?`Play ${nx}`:nx==='Playoffs set'?'Finish regular season':nx==='After wild card'?'Play wild card round':nx==='After divisional'?'Play divisional round':nx==='After conference'?'Play conference title games':'Play the Super Bowl'}
+function rHome(){
+  const el=$('#v-home'),pl=playLabel(),last=G.log[0];
+  const pend=G.ps.filter(p=>p.w===nextWeek());
+  const hold=Object.keys(G.team).length;
+  const tip=!hold&&!G.ps.length&&(G.k===0||G.live&&G.vals.length<2)?`<div class="card"><h3>Get started</h3><p>Buy a team you believe in on the <b>Teams</b> tab, and a few players for Week ${nextWeek()||''} on the <b>Players</b> tab. ${G.live?'Results come in from the real games after Monday night.':'Then come back and press Play.'}</p><div class="split"><button class="btn" data-go="teams">Browse teams</button><button class="btn ghost" data-go="players">Browse players</button></div></div>`:'';
+  el.innerHTML=`${tip}
+  <div class="card">${waiting()?`<h3>Week ${G.k+1} is live</h3><p>Pick your players and teams before their games kick off; each one locks at kickoff. Results come in after Monday night's game, usually by Tuesday morning. Come back then to see how you did.</p><p class="note">${nextKick()}</p>`:pl?`<button class="btn play" id="playBtn">${esc(pl)} ▶</button><p class="note" style="margin:10px 0 0;text-align:center">${pend.length?`${pend.length} player share${pend.length>1?'s':''} ride on ${esc(steps()[G.k+1].lab)}. `:''}${hold?`Your ${hold} team stock${hold>1?'s':''} will reprice.`:'Your team stocks reprice after every game.'}</p>`:`<h3>Season over</h3><p>You finished with <b>${fm(total())}</b>, ${pc(total()/1000-1)} on your $1,000.</p><button class="btn" id="shareBtn">Copy my score for the group chat</button><p></p><button class="btn ghost" id="againBtn">Play another season</button>`}</div>
+  <div class="card"><h3>Your season</h3><div class="fig big" id="hChart"></div></div>
+  ${last?`<div class="card feed"><h3>${esc(last.title)}</h3>${last.lines.map(([a,b,c])=>`<div class="r"><span>${esc(a)}</span><span class="${c}">${esc(b)}</span></div>`).join('')}</div>`:''}
+  <div class="card"><h3>Hot right now</h3><div class="list">${movers().map(teamRow).join('')}</div></div>`;
+  lineChart($('#hChart'),G.vals,G.vals.map((_,i)=>i));
+  $('#playBtn')&&($('#playBtn').onclick=play);$('#shareBtn')&&($('#shareBtn').onclick=share);$('#againBtn')&&($('#againBtn').onclick=()=>{showOnb()});
+}
+function nextKick(){const w=G.k+1,now=Date.now(),ks=TEAMS.map(t=>KO(w,t)).filter(x=>x&&x>now).sort((a,b)=>a-b);if(!ks.length)return 'All of this week’s games have kicked off.';const d=new Date(ks[0]);return `Next kickoff: ${d.toLocaleString(undefined,{weekday:'long',hour:'numeric',minute:'2-digit'})}.`}
+function movers(){if(G.k===0)return [...TEAMS].sort((a,b)=>fair(b)-fair(a)).slice(0,4);const ch=t=>fair(t)/Math.max(.05,fair(t,G.k-1))-1;return [...TEAMS].sort((a,b)=>Math.abs(ch(b))-Math.abs(ch(a))).slice(0,4)}
+function badge(t){return `<span class="badge" style="background:${DIVC[divOf(t)]||'#444'}">${esc(t)}</span>`}
+function teamRow(t){const p=ask(t),pv=G.k?fair(t,G.k-1):fair(t),ch=pv>.05?fair(t)/pv-1:0,h=G.team[t];
+  return `<button class="it" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t]||t)}</span><span class="sub">${record(t)} · Super Bowl ${chance(steps()[G.k].c.sb[TI(t)])}${h?` · you own ${h.sh.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(p)}</b><span class="${tLocked(t)?'mut':cls(ch)}">${tLocked(t)?'playing':G.k?pc(ch):'&nbsp;'}</span></span></button>`}
+const chance=x=>x>=.995?'99%':x>0&&x<.005?'<1%':Math.round(x*100)+'%';
+let TF='price';
+function rTeams(){
+  const el=$('#v-teams');const ts=[...TEAMS];
+  const key={price:t=>-fair(t),move:t=>-(G.k?fair(t)/Math.max(.05,fair(t,G.k-1)):0),owned:t=>-(G.team[t]?.sh||0)*fair(t),az:t=>NAMES[t]}[TF];
+  ts.sort((a,b)=>{const x=key(a),y=key(b);return typeof x==='string'?x.localeCompare(y):x-y});
+  el.innerHTML=`<h2>Team stock</h2><p class="note">Pays at season's end: ${fm(W8.ew)} a win, plus ${f0(W8.po)} for making the playoffs, ${f0(W8.wc)}, ${f0(W8.dv)} and ${f0(W8.cf)} for each playoff round won and ${f0(W8.sb)} for the Super Bowl.</p>
+  <div class="chips" id="tf">${[['price','Top value'],['move','Biggest gainers'],['owned','My teams'],['az','A to Z']].map(([k,l])=>`<button data-f="${k}" class="${TF===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="card list" style="padding:4px 12px">${(TF==='owned'?ts.filter(t=>G.team[t]):ts).map(teamRow).join('')||'<p class="empty">You don’t own any teams yet.</p>'}</div>`;
+  $('#tf').onclick=e=>{if(e.target.dataset.f){TF=e.target.dataset.f;rTeams()}}}
+let PF='All',PQ='';
+function weekPlayers(){const w=nextWeek();if(!w)return [];return (PW[G.s]?.[w]||[]).map(r=>({...r,price:playerPrice(r)})).sort((a,b)=>b.price-a.price)}
+function rPlayers(){
+  const el=$('#v-players'),w=nextWeek();
+  if(!w){el.innerHTML=`<h2>Player shares</h2><div class="card empty">Player shares are for regular-season weeks. ${isEnd()?'The season is over.':'The playoffs are on: trade team stock instead.'}</div>`;return}
+  const all=weekPlayers(),L=all.filter(r=>(PF==='All'||r.pos===PF)&&(!PQ||r.n.toLowerCase().includes(PQ)||r.t.toLowerCase()===PQ)).slice(0,80);
+  el.innerHTML=`<h2>Players for Week ${w}</h2><p class="note">Price is the projection, adjusted by how often players at that level beat it. Each share pays $1 per PPR fantasy point scored in Week ${w}.</p>
+  <input type="search" id="pq" placeholder="Search a player or team" value="${esc(PQ)}" aria-label="Search players">
+  <div class="chips" id="pf" style="margin-top:10px">${['All','QB','RB','WR','TE','Mine'].map(k=>`<button data-f="${k}" class="${PF===k?'on':''}">${k}</button>`).join('')}</div>
+  <div class="card list" style="padding:4px 12px" id="plist">${(PF==='Mine'?all.filter(r=>G.ps.some(p=>p.id===r.id&&p.w===w)):L).map(playerRow).join('')||'<p class="empty">No players match.</p>'}</div>`;
+  $('#pq').oninput=e=>{PQ=e.target.value.trim().toLowerCase();const pos=e.target.selectionStart;rPlayers();const i=$('#pq');i.focus();i.setSelectionRange(pos,pos)};
+  $('#pf').onclick=e=>{if(e.target.dataset.f){PF=e.target.dataset.f;rPlayers()}}}
+const POSC={QB:'#b23a48',RB:'#1d6fb8',WR:'#0b7a4b',TE:'#a35d00'};
+function playerRow(r){const own=G.ps.filter(p=>p.id===r.id&&p.w===nextWeek()).reduce((a,p)=>a+p.sh,0);
+  return `<button class="it" data-player="${esc(r.id)}"><span class="badge" style="background:${POSC[r.pos]}">${esc(r.pos)}</span><span><span class="nm">${esc(r.n)}</span><span class="sub">${esc(NAMES[r.t]||r.t)} · projected ${r.pr.toFixed(1)} pts${own?` · you own ${own.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(r.price)}</b><span class="mut">${started(nextWeek(),r.t)?'locked':'per share'}</span></span></button>`}
+function resultCode(){const o={v:1,n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,[+x.sh.toFixed(4),+x.cost.toFixed(2)]])),ps:G.ps.map(p=>[p.n,p.w,+p.cost.toFixed(2)]),vals:G.vals.map(x=>+x.toFixed(2)),at:Date.now()};return 'GS1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+async function copyCode(){const c=resultCode();try{await navigator.clipboard.writeText(c);toast('Code copied. Text it to the organizer')}catch(e){openSheet(`<div class="hd"><h2 style="font-size:20px">Your results code</h2><button class="x" aria-label="Close">×</button></div><p class="note">Copy all of this and send it to the organizer.</p><textarea readonly style="width:100%;min-height:140px;font:13px monospace;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:10px">${esc(c)}</textarea>`)}}
+function rPort(){
+  const el=$('#v-port'),hold=Object.entries(G.team),w=nextWeek();
+  const tv=teamVal(),tc=hold.reduce((a,[t,h])=>a+h.cost,0);
+  el.innerHTML=`<h2>Portfolio</h2>
+  <div class="split" style="margin-bottom:12px"><div class="stat"><span>Cash</span><b>${fm(G.cash)}</b></div><div class="stat"><span>Total return</span><b class="${cls(total()-1000)}">${pc(total()/1000-1)}</b></div></div>
+  <div class="card"><h3>Team stock</h3>${hold.length?`<div class="list">${hold.map(([t,h])=>{const v=h.sh*bid(t);return `<button class="it" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t])}</span><span class="sub">${h.sh.toFixed(2)} shares · paid ${fm(h.cost)}</span></span><span class="px"><b>${fm(v)}</b><span class="${cls(v-h.cost)}">${pc(v/h.cost-1)}</span></span></button>`}).join('')}</div><p class="note" style="margin-top:8px">Value shown at the sell price. Unrealized: <b class="${cls(tv-tc)}">${fm(tv-tc)}</b></p>`:'<p class="empty">No team stock yet.</p>'}</div>
+  <div class="card"><h3>Player shares${w?` for Week ${w}`:''}</h3>${G.ps.length?`<div class="list">${G.ps.map(p=>`<div class="it" style="cursor:default"><span class="badge" style="background:${POSC[p.pos]}">${esc(p.pos)}</span><span><span class="nm">${esc(p.n)}</span><span class="sub">${p.sh.toFixed(2)} shares at ${fm(p.price)} · projected ${p.pr.toFixed(1)}</span></span><span class="px"><b>${fm(p.cost)}</b><span class="mut">pays after the week</span></span></div>`).join('')}</div>`:'<p class="empty">No player shares this week.</p>'}</div>
+  <div class="card feed"><h3>History</h3>${G.hist.length?G.hist.slice(0,40).map(h=>`<div class="r"><span>${esc(h.t)}</span><span class="${h.v>0?'up':h.v<0?'dn':''}">${h.v>0?'+':''}${fm(h.v)}</span></div>`).join(''):'<p class="empty">Trades and payouts show up here.</p>'}</div>`}
+
+/* ---------- sheets ---------- */
+function openSheet(html,bind){const s=$('#sheet');s.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;s.hidden=false;s.onclick=e=>{if(e.target===s||e.target.closest('.x'))closeSheet()};bind&&bind(s);setTimeout(()=>s.querySelector('.sheet button, .sheet input')?.focus(),50)}
+function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML=''}
+function amountPicker(max,def){const opts=[10,25,50,100];return `<div class="amts" id="amts">${opts.map(v=>`<button data-a="${v}" ${v>max?'disabled':''} class="${v===def?'on':''}">$${v}</button>`).join('')}<button data-a="max" ${max<1?'disabled':''}>Max</button></div><input type="number" id="amt" inputmode="decimal" min="1" step="1" value="${Math.min(def,Math.floor(max))}" aria-label="Amount in dollars">`}
+function bindAmounts(s,max,upd){const a=s.querySelector('#amt');s.querySelector('#amts').onclick=e=>{const v=e.target.dataset.a;if(!v)return;a.value=v==='max'?Math.floor(max*100)/100:v;s.querySelectorAll('#amts button').forEach(b=>b.classList.toggle('on',b===e.target));upd()};a.oninput=()=>{s.querySelectorAll('#amts button').forEach(b=>b.classList.remove('on'));upd()};upd()}
+function teamSheet(t){
+  const i=TI(t),st=steps()[G.k],h=G.team[t],nx=nextGame(t),side={v:'buy'};
+  const hist=steps().slice(0,G.k+1).map(x=>x.p[i]);
+  const draw=s=>{if(tLocked(t)){s.querySelector('#tbody').innerHTML='<p class="stat">This team is playing this week, so trading is paused until the result is in.</p>';return}const isBuy=side.v==='buy',max=isBuy?G.cash:(h?h.sh*bid(t):0);
+    s.querySelector('#tbody').innerHTML=`<div class="seg" id="seg"><button data-s="buy" class="${isBuy?'on':''}">Buy</button><button data-s="sell" class="${!isBuy?'on':''}" ${h?'':'disabled'}>Sell</button></div>
+      ${isEnd()?'<p>The season is over. Cash out to collect your payout.</p>':amountPicker(max,isBuy?Math.min(100,Math.floor(G.cash)):Math.floor(max))}
+      <p class="note" id="tnote"></p><button class="btn ${isBuy?'':'red'}" id="tgo">${isBuy?'Buy':'Sell'}</button>`;
+    s.querySelector('#seg').onclick=e=>{if(e.target.dataset.s&&!e.target.disabled){side.v=e.target.dataset.s;draw(s)}};
+    const upd=()=>{const v=+(s.querySelector('#amt')?.value)||0,ok=v>0&&v<=max+1e-9;s.querySelector('#tgo').disabled=!ok;s.querySelector('#tnote').textContent=isBuy?`${(v/ask(t)).toFixed(2)} shares at ${fm(ask(t))}. If ${NAMES[t].split(' ').pop()} win the Super Bowl from here, that’s worth up to ${fm(v/ask(t)*maxPay(t))}.`:`Sell ${(v/bid(t)).toFixed(2)} of your ${h.sh.toFixed(2)} shares at ${fm(bid(t))} each.`};
+    if(!isEnd())bindAmounts(s,max,upd);else{s.querySelector('#tgo').textContent='Cash out';s.querySelector('#tgo').disabled=!h}
+    s.querySelector('#tgo').onclick=()=>{const v=isEnd()?(h?h.sh*bid(t):0):+s.querySelector('#amt').value;isBuy&&!isEnd()?buyTeam(t,v):sellTeam(t,v);closeSheet();render()}};
+  openSheet(`<div class="hd">${badge(t)}<div><h2 style="font-size:20px">${esc(NAMES[t])}</h2><span class="note">${esc(divOf(t))} · ${record(t)}</span></div><button class="x" aria-label="Close">×</button></div>
+    <div class="row1" style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span class="big">${fm(ask(t))}</span><div class="note">buy price · sell at ${fm(bid(t))}</div></div><div style="text-align:right"><b class="${cls(hist.at(-1)-hist[0])}">${pc(hist.at(-1)/hist[0]-1)}</b><div class="note">this season</div></div></div>
+    <div class="fig" id="sChart" style="margin:10px 0"></div>
+    <div class="split" style="margin-bottom:12px"><div class="stat"><span>Make playoffs</span><b>${chance(st.c.po[i])}</b></div><div class="stat"><span>Win Super Bowl</span><b>${chance(st.c.sb[i])}</b></div></div>
+    ${nx?`<p class="note">Next: ${esc(nx)}</p>`:''}${h?`<p>You own <b>${h.sh.toFixed(2)} shares</b>, worth ${fm(h.sh*bid(t))} (paid ${fm(h.cost)}).</p>`:''}
+    <div id="tbody"></div>`,s=>{draw(s);lineChart(s.querySelector('#sChart'),hist,hist.map((_,j)=>j))})}
+function maxPay(t){return W8.ew*17+W8.po+W8.wc+W8.dv+W8.cf+W8.sb}
+function nextGame(t){if(isEnd())return null;const w=G.k+1;if(w>nReg(G.s))return 'Playoffs';const g=(TW[G.s][w]||[]).find(r=>r.t===t);return g?`Week ${w} ${g.h?'vs':'at'} ${NAMES[g.op]||g.op}`:`Week ${w}: bye`}
+function playerSheet(id){
+  const r=weekPlayers().find(x=>x.id===id);if(!r)return;const w=nextWeek();
+  const past=[];for(let k=Math.max(1,w-5);k<w;k++){const x=(PW[G.s]?.[k]||[]).find(y=>y.id===id);if(x)past.push({w:k,a:x.act,p:x.pr})}
+  const g=(TW[G.s][w]||[]).find(x=>x.t===r.t);
+  const lock=started(w,r.t);
+  openSheet(`<div class="hd"><span class="badge" style="background:${POSC[r.pos]}">${esc(r.pos)}</span><div><h2 style="font-size:20px">${esc(r.n)}</h2><span class="note">${esc(NAMES[r.t]||r.t)}${g?` · Week ${w} ${g.h?'vs':'at'} ${esc(g.op)}`:''}</span></div><button class="x" aria-label="Close">×</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span class="big">${fm(r.price)}</span><div class="note">per share</div></div><div style="text-align:right"><b>${r.pr.toFixed(1)} pts</b><div class="note">projected</div></div></div>
+    ${past.length?`<div class="feed" style="margin:12px 0"><h3 style="font-size:15px">Recent weeks</h3>${past.reverse().map(x=>`<div class="r"><span>Week ${x.w} · projected ${x.p.toFixed(1)}</span><span class="${cls(x.a-x.p)}">${x.a.toFixed(1)} pts</span></div>`).join('')}</div>`:''}
+    <p class="note" style="margin-top:10px">Each share pays $1 per fantasy point in Week ${w}. If ${esc(r.n.split(' ').pop())} scores ${r.pr.toFixed(0)}, a share pays $${r.pr.toFixed(0)}; a ${Math.round(r.pr*1.8)}-point week pays $${Math.round(r.pr*1.8)}.</p>
+    ${lock?'<p class="stat" style="margin-top:12px">This game has kicked off, so this player is locked for the week.</p>':`${amountPicker(G.cash,Math.min(25,Math.floor(G.cash)))}<p class="note" id="pnote"></p><button class="btn" id="pgo">Buy shares</button>`}`,
+    lock?null:s=>bindAmounts(s,G.cash,()=>{const v=+s.querySelector('#amt').value||0;s.querySelector('#pgo').disabled=!(v>0&&v<=G.cash+1e-9);s.querySelector('#pnote').textContent=`${(v/r.price).toFixed(2)} shares. Projection says about ${fm(v/r.price*r.pr)} back.`;s.querySelector('#pgo').onclick=()=>{buyPlayer(r,+s.querySelector('#amt').value);closeSheet();render()}}))}
+
+/* ---------- actions ---------- */
+function buyTeam(t,v){v=Math.min(v,G.cash);if(!(v>0))return;const sh=v/ask(t);G.fees=(G.fees||0)+v-sh*fair(t);G.cash-=v;const h=(G.team[t]??={sh:0,cost:0});h.sh+=sh;h.cost+=v;G.hist.unshift({t:`Bought ${NAMES[t]} stock`,v:-v});save();toast(`You own ${h.sh.toFixed(2)} shares of ${NAMES[t]}`)}
+function sellTeam(t,v){const h=G.team[t];if(!h)return;const sh=Math.min(h.sh,v/bid(t)),got=sh*bid(t),frac=sh/h.sh;G.fees=(G.fees||0)+sh*(fair(t)-bid(t));G.cash+=got;h.cost-=h.cost*frac;h.sh-=sh;if(h.sh<1e-6)delete G.team[t];G.hist.unshift({t:`Sold ${NAMES[t]} stock`,v:got});save();toast(`Sold for ${fm(got)}`)}
+function buyPlayer(r,v){v=Math.min(v,G.cash);if(!(v>0))return;G.fees=(G.fees||0)+v*MARKUP/(1+MARKUP);G.cash-=v;G.ps.push({id:r.id,n:r.n,pos:r.pos,t:r.t,w:nextWeek(),sh:v/r.price,cost:v,price:r.price,pr:r.pr});G.hist.unshift({t:`Bought ${r.n} (Week ${nextWeek()})`,v:-v});save();toast(`Locked in ${r.n} for Week ${nextWeek()}`)}
+function play(){
+  if(isEnd())return;const k0=G.k,w=nextWeek(),before=teamVal();G.k++;const lines=[];
+  let paid=0;if(w){for(const p of G.ps.filter(p=>p.w===w)){const r=(PW[G.s][w]||[]).find(x=>x.id===p.id);if(!r||r.act==null){G.cash+=p.cost;lines.push([`${p.n}: did not play, refunded`,fm(p.cost),'mut']);G.hist.unshift({t:`${p.n} did not play in Week ${w} (refund)`,v:p.cost});continue}const pts=r.act;const pay=p.sh*pts;paid+=pay;G.cash+=pay;lines.push([`${p.n}: ${pts.toFixed(1)} pts`,(pay-p.cost>=0?'+':'')+fm(pay-p.cost),cls(pay-p.cost)]);G.hist.unshift({t:`${p.n} scored ${pts.toFixed(1)} in Week ${w}`,v:pay})}G.ps=G.ps.filter(p=>p.w!==w)}
+  for(const t of Object.keys(G.team)){const d=G.team[t].sh*(fair(t)-fair(t,k0));lines.push([`${NAMES[t]} stock ${resultText(t)}`,(d>=0?'+':'')+fm(d),cls(d)])}
+  if(isEnd()){let pay=0;for(const [t,h] of Object.entries(G.team)){const v=h.sh*fair(t);pay+=v;G.hist.unshift({t:`${NAMES[t]} season payout`,v})}G.cash+=pay;G.team={};lines.push(['Season payouts collected',fm(pay),'up'])}
+  if(!lines.length){const mv=[...TEAMS].sort((a,b)=>Math.abs(fair(b)-fair(b,k0))-Math.abs(fair(a)-fair(a,k0))).slice(0,5);for(const t of mv){const d=fair(t)/Math.max(.05,fair(t,k0))-1;lines.push([`${NAMES[t]} ${resultText(t)}`,pc(d),cls(d)])}}
+  G.vals.push(total());G.log.unshift({title:`${stepName(G.k)} results`,lines});save();render();window.scrollTo({top:0,behavior:'smooth'});
+  if(isEnd())toast('Season complete!');else toast(`${stepName(G.k)} is in`)}
+function resultText(t){const r=steps()[G.k].res?.[t];if(!r)return steps()[G.k].lab.startsWith('Week ')?'(bye)':'';const [op,a,b,h]=r;return `${a>b?'beat':a<b?'lost to':'tied'} ${op} ${a}–${b}`}
+async function share(){const txt=`I turned $1,000 into ${fm(total(),0)} (${pc(total()/1000-1)}) playing the ${G.s} season on GridStock. Beat that.`;try{await navigator.clipboard.writeText(txt);toast('Copied! Paste it in the group chat')}catch(e){openSheet(`<div class="hd"><h2 style="font-size:20px">Your score</h2><button class="x" aria-label="Close">×</button></div><p>${esc(txt)}</p><p class="note">Copy this text and send it to your friends.</p>`)}}
+
+
+/* ---------- leaderboard (shared db) + house view (owner only) ---------- */
+let DB=null,ME=null,USER=null,OWNER=false,BOARD=[],BSTATE='loading',CANW=null,lastPush='',pushT=null;
+function snapshotDoc(){return {n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),at:Date.now()}}
+function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
+async function initShared(){
+  try{const C=window.GS_CONFIG||{};if(!window.supabase||!C.url||!C.key){BSTATE='off';if(VIEW==='lead')rLead();return}
+    const sb=window.supabase.createClient(C.url,C.key);DB=sb;
+    let {data:{session}}=await sb.auth.getSession();
+    if(!session){const r=await sb.auth.signInAnonymously();session=r.data?.session}
+    ME=session?.user?.id||null;if(!ME){BSTATE='off';if(VIEW==='lead')rLead();return}
+    try{const {data:adm}=await sb.from('admins').select('email').limit(1);OWNER=!!adm?.length}catch(e){}
+    const to=setTimeout(()=>{if(BSTATE==='loading'){BSTATE='slow';if(VIEW==='lead')rLead()}},10000);
+    const {data,error}=await sb.from('players').select('id,doc');clearTimeout(to);
+    if(error){BSTATE='off';if(VIEW==='lead')rLead();return}
+    BOARD=(data||[]).map(r=>({...r.doc,id:r.id}));BSTATE='ok';CANW=true;
+    sb.channel('players-live').on('postgres_changes',{event:'*',schema:'public',table:'players'},p=>{const r=p.new;if(!r?.id)return;const i=BOARD.findIndex(x=>x.id===r.id),row={...r.doc,id:r.id};if(i<0)BOARD.push(row);else BOARD[i]=row;if(VIEW==='lead')rLead()}).subscribe();
+    if(VIEW==='lead')rLead();pushBoard()}catch(e){BSTATE='off';if(VIEW==='lead')rLead()}}
+let LB='mine';
+function rLead(){
+  const el=$('#v-lead');if(!G)return;
+  const grp=r=>r.live?`${r.s} live`:`${r.s} replay`,mine=grp({s:G.s,live:G.live});
+  const groups=[...new Set(BOARD.map(grp))];if(!groups.includes(mine))groups.unshift(mine);
+  const sel=LB==='mine'||!groups.includes(LB)?mine:LB;
+  const rows=BOARD.filter(r=>grp(r)===sel).sort((a,b)=>b.tv-a.tv);
+  const msg=BSTATE==='off'?'The leaderboard is offline right now. You can keep playing; your score will show up once it reconnects.':BSTATE==='loading'?'Loading the leaderboard…':BSTATE==='slow'?'The leaderboard is taking a while. Your game still works.':'';
+  el.innerHTML=`<h2>Leaderboard</h2><p class="note">Everyone playing this link, ranked by total portfolio value. Updates live.</p>
+  <div class="chips" id="lbg">${groups.map(g=>`<button data-g="${esc(g)}" class="${g===sel?'on':''}">${esc(g)}</button>`).join('')}</div>
+  ${msg?`<div class="card note">${esc(msg)}</div>`:''}
+  <div class="card list" style="padding:4px 12px">${rows.length?rows.map((r,i)=>{const ret=r.tv/1000-1,top=Object.entries(r.team||{}).sort((a,b)=>b[1].sh-a[1].sh)[0];return `<button class="it" data-pl="${esc(r.id)}"><span class="badge" style="background:${i===0?'#d4a017':i===1?'#8e9aa6':i===2?'#b0703c':'var(--turf2)'}">${i+1}</span><span><span class="nm">${esc(r.n||'Player')}${r.id===ME?' (you)':''}</span><span class="sub">${top?'Biggest bet: '+esc(NAMES[top[0]]||top[0]):'No team stock'} · ${(r.ps||[]).length} player share${(r.ps||[]).length===1?'':'s'}</span></span><span class="px"><b>${fm(r.tv)}</b><span class="${cls(ret)}">${pc(ret)}</span></span></button>`}).join(''):'<p class="empty">No one on this board yet.</p>'}</div>
+  ${OWNER?houseHTML(rows,sel):''}`;
+  $('#lbg').onclick=e=>{if(e.target.dataset.g){LB=e.target.dataset.g;rLead()}};
+  el.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>playerCard(BOARD.find(r=>r.id===b.dataset.pl)));
+  if(OWNER&&$('#hChart2'))barList()}
+function playerCard(r){if(!r)return;const t=Object.entries(r.team||{});openSheet(`<div class="hd"><h2 style="font-size:20px">${esc(r.n||'Player')}</h2><button class="x" aria-label="Close">×</button></div>
+  <div class="split" style="margin-bottom:12px"><div class="stat"><span>Portfolio</span><b>${fm(r.tv)}</b></div><div class="stat"><span>Return</span><b class="${cls(r.tv-1000)}">${pc(r.tv/1000-1)}</b></div></div>
+  <div class="fig" id="pcChart"></div>
+  <div class="feed"><h3 style="margin-top:10px">Team stock</h3>${t.length?t.map(([k,x])=>`<div class="r"><span>${esc(NAMES[k]||k)} · ${(+x.sh).toFixed(2)} sh</span><span>${fm(+x.cost)} in</span></div>`).join(''):'<p class="note">None</p>'}
+  <h3 style="margin-top:10px">Player shares</h3>${(r.ps||[]).length?r.ps.map(p=>`<div class="r"><span>${esc(p.n)} · Week ${+p.w}</span><span>${fm(+p.cost)}</span></div>`).join(''):'<p class="note">None this week</p>'}<p class="note">Cash ${fm(+r.cash||0)}</p></div>`,s=>lineChart(s.querySelector('#pcChart'),(r.vals||[1000]).map(Number)))}
+function houseHTML(rows,sel){
+  const profit=rows.reduce((a,r)=>a+(1000-r.tv),0),fees=rows.reduce((a,r)=>a+(+r.fees||0),0),pend=rows.reduce((a,r)=>a+(r.ps||[]).reduce((x,p)=>x+(+p.cost),0),0);
+  const ex={};for(const r of rows)for(const [t,x] of Object.entries(r.team||{}))ex[t]=(ex[t]||0)+(+x.sh);
+  const exl=Object.entries(ex).map(([t,sh])=>[t,sh,sh*(W8.ew*17+W8.po+W8.wc+W8.dv+W8.cf+W8.sb)]).sort((a,b)=>b[2]-a[2]).slice(0,6);
+  return `<div class="card" style="border:2px solid var(--turf2)"><h3>House view <span class="note">(only you see this, signed in as the owner)</span></h3>
+  <p class="note">The house is the other side of every trade on the ${esc(sel)} board. Its profit is what players have lost, counting open positions at today’s sell price.</p>
+  <div class="split" style="margin-bottom:10px"><div class="stat"><span>House profit so far</span><b class="${cls(profit)}">${fm(profit)}</b></div><div class="stat"><span>Spread and fees earned</span><b>${fm(fees)}</b></div>
+  <div class="stat"><span>Results luck</span><b class="${cls(profit-fees)}">${fm(profit-fees)}</b></div><div class="stat"><span>Player shares riding this week</span><b>${fm(pend)}</b></div></div>
+  <h3 style="font-size:15px">Biggest risk if a team wins it all</h3><div class="feed">${exl.length?exl.map(([t,sh,mx])=>`<div class="r"><span>${esc(NAMES[t]||t)} · ${sh.toFixed(1)} shares held</span><span class="dn">up to ${fm(mx,0)}</span></div>`).join(''):'<p class="note">No team stock held yet.</p>'}</div>
+  <h3 style="font-size:15px;margin-top:10px">House result by player</h3><div id="hChart2"></div>
+  <p class="note" style="margin-top:8px">${rows.length} player${rows.length===1?'':'s'} on this board. Real money would add up across every customer the same way.</p></div>`}
+function barList(){const rows=BOARD.filter(r=>(r.live?`${r.s} live`:`${r.s} replay`)===(LB==='mine'?(G.live?`${G.s} live`:`${G.s} replay`):LB)).map(r=>[r.n||'Player',1000-r.tv]).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...rows.map(r=>Math.abs(r[1])));
+  $('#hChart2').innerHTML=rows.map(([n,v])=>`<div style="display:grid;grid-template-columns:7em 1fr 6em;gap:8px;align-items:center;font-size:14px;margin:4px 0"><span class="nm">${esc(n)}</span><span style="height:12px;border-radius:6px;background:${v>=0?'var(--up)':'var(--dn)'};width:${Math.max(2,Math.abs(v)/mx*100)}%"></span><span class="px ${cls(v)}">${fm(v)}</span></div>`).join('')||'<p class="note">No players yet.</p>'}
+/* ---------- chart ---------- */
+const RO=new ResizeObserver(es=>{for(const e of es)e.target._d?.()});
+function lineChart(el,v){el._d=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W||!v.length)return;const m={l:8,r:8,t:14,b:14};let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<1e-6){lo-=1;hi+=1}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+  const X=i=>m.l+(v.length<2?(W-m.l-m.r)/2:i*(W-m.l-m.r)/(v.length-1)),Y=x=>m.t+(hi-x)*(H-m.t-m.b)/(hi-lo);const up=v.at(-1)>=v[0],c=up?'var(--up)':'var(--dn)';
+  const d=v.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x).toFixed(1)).join('');
+  el.innerHTML=`<svg><line x1="${m.l}" x2="${W-m.r}" y1="${Y(v[0])}" y2="${Y(v[0])}" stroke="var(--line)" stroke-dasharray="4 4"/><path d="${d}L${X(v.length-1)} ${H-m.b}L${X(0)} ${H-m.b}Z" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(v.length-1)}" cy="${Y(v.at(-1))}" r="5" fill="${c}"/>${v.length<2?`<text x="${W/2}" y="${H-2}" text-anchor="middle" font-size="13" fill="var(--mut)">The chart fills in as weeks are played</text>`:''}</svg>`};RO.observe(el);el._d()}
+
+/* ---------- wiring ---------- */
+function showOnb(){$('#app').hidden=true;$('#tabs').hidden=true;$('#onb').hidden=false;$('#oName').value=G?.name||''}
+function showApp(){$('#onb').hidden=true;pushBoard();$('#app').hidden=false;$('#tabs').hidden=false;render()}
+async function start(){
+  try{await load()}catch(e){$('#boot').innerHTML='<h1>GridStock</h1><p>Could not load the game data. Reload to try again.</p>';return}
+  $('#boot').remove();
+  const seas=Object.keys(ST.seasons).filter(s=>ST.seasons[s].done).sort().reverse(),live=Object.keys(ST.seasons).find(s=>!ST.seasons[s].done);
+  $('#oSeason').innerHTML=(live?`<option value="${live}">${live} live season: Week ${ST.seasons[live].steps.length} is on now</option>`:'')+seas.map(s=>`<option value="${s}">${s} season replay (play it week by week now)</option>`).join('');
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&ST.seasons[j.s]&&typeof j.cash==='number'){G=j;G.fees??=0;fitMult(G.s)}}catch(e){}
+  $('#oGo').onclick=()=>{newGame($('#oName').value.trim().slice(0,20),$('#oSeason').value);VIEW='home';showApp();toast('You have $1,000. Go build a portfolio!')};
+  $('#tabs').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;VIEW=b.dataset.v;render();window.scrollTo({top:0})};
+  document.body.addEventListener('click',e=>{const t=e.target.closest('[data-team]');if(t&&!t.closest('.sheet')){teamSheet(t.dataset.team);return}const p=e.target.closest('[data-player]');if(p){playerSheet(p.dataset.player);return}const g=e.target.closest('[data-go]');if(g){VIEW=g.dataset.go;render()}});
+  $('#restart').onclick=()=>openSheet(`<div class="hd"><h2 style="font-size:20px">Start a new game?</h2><button class="x" aria-label="Close">×</button></div><p>Your current portfolio will be cleared.</p><div class="split"><button class="btn ghost" id="no">Keep playing</button><button class="btn red" id="yes">New game</button></div>`,s=>{s.querySelector('#no').onclick=closeSheet;s.querySelector('#yes').onclick=()=>{closeSheet();showOnb()}});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+  G?showApp():showOnb();initShared()}
+start();
+}
+</script>
+</body>
+</html>
