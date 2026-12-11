@@ -444,22 +444,22 @@ async function share(){const txt=`I turned $1,000 into ${fm(total(),0)} (${pc(to
 
 
 /* ---------- leaderboard (shared db) + house view (owner only) ---------- */
-let DB=null,ME=null,USER=null,OWNER=false,BOARD=[],BSTATE='loading',CANW=null,lastPush='',pushT=null;
+let BERR='',DB=null,ME=null,USER=null,OWNER=false,BOARD=[],BSTATE='loading',CANW=null,lastPush='',pushT=null;
 function snapshotDoc(){return {n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),at:Date.now()}}
-function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
+function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(error){BERR='save: '+error.message;if(VIEW==='lead')rLead()}if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
 async function initShared(){
-  try{const C=window.GS_CONFIG||{};if(!window.supabase||!C.url||!C.key){BSTATE='off';if(VIEW==='lead')rLead();return}
+  try{const C=window.GS_CONFIG||{};if(!window.supabase||!C.url||!C.key){BERR=!window.supabase?'library did not load':'missing config';BSTATE='off';if(VIEW==='lead')rLead();return}
     const sb=window.supabase.createClient(C.url,C.key);DB=sb;
     let {data:{session}}=await sb.auth.getSession();
-    if(!session){const r=await sb.auth.signInAnonymously();session=r.data?.session}
+    if(!session){const r=await sb.auth.signInAnonymously();session=r.data?.session;if(r.error)BERR='sign-in: '+r.error.message}
     ME=session?.user?.id||null;if(!ME){BSTATE='off';if(VIEW==='lead')rLead();return}
     try{const {data:adm}=await sb.from('admins').select('email').limit(1);OWNER=!!adm?.length}catch(e){}
     const to=setTimeout(()=>{if(BSTATE==='loading'){BSTATE='slow';if(VIEW==='lead')rLead()}},10000);
     const {data,error}=await sb.from('players').select('id,doc');clearTimeout(to);
-    if(error){BSTATE='off';if(VIEW==='lead')rLead();return}
+    if(error){BERR='read: '+error.message;BSTATE='off';if(VIEW==='lead')rLead();return}
     BOARD=(data||[]).map(r=>({...r.doc,id:r.id}));BSTATE='ok';CANW=true;
     sb.channel('players-live').on('postgres_changes',{event:'*',schema:'public',table:'players'},p=>{const r=p.new;if(!r?.id)return;const i=BOARD.findIndex(x=>x.id===r.id),row={...r.doc,id:r.id};if(i<0)BOARD.push(row);else BOARD[i]=row;if(VIEW==='lead')rLead()}).subscribe();
-    if(VIEW==='lead')rLead();pushBoard()}catch(e){BSTATE='off';if(VIEW==='lead')rLead()}}
+    if(VIEW==='lead')rLead();pushBoard()}catch(e){BERR='error: '+(e?.message||e);BSTATE='off';if(VIEW==='lead')rLead()}}
 let LB='mine';
 function rLead(){
   const el=$('#v-lead');if(!G)return;
@@ -470,7 +470,7 @@ function rLead(){
   const msg=BSTATE==='off'?'The leaderboard is offline right now. You can keep playing; your score will show up once it reconnects.':BSTATE==='loading'?'Loading the leaderboard…':BSTATE==='slow'?'The leaderboard is taking a while. Your game still works.':'';
   el.innerHTML=`<h2>Leaderboard</h2><p class="note">Everyone playing this link, ranked by total portfolio value. Updates live.</p>
   <div class="chips" id="lbg">${groups.map(g=>`<button data-g="${esc(g)}" class="${g===sel?'on':''}">${esc(g)}</button>`).join('')}</div>
-  ${msg?`<div class="card note">${esc(msg)}</div>`:''}
+  ${msg||BERR?`<div class="card note">${esc(msg)}${BERR?`<br><span style="opacity:.7">Details: ${esc(BERR)}</span>`:''}</div>`:''}
   <div class="card list" style="padding:6px">${rows.length?rows.map((r,i)=>{const ret=r.tv/1000-1,top=Object.entries(r.team||{}).sort((a,b)=>b[1].sh-a[1].sh)[0];return `<button class="it" data-pl="${esc(r.id)}"><span class="badge" style="background:${i===0?'#d4a017':i===1?'#8e9aa6':i===2?'#b0703c':'var(--turf2)'}">${i+1}</span><span><span class="nm">${esc(r.n||'Player')}${r.id===ME?' (you)':''}</span><span class="sub">${top?'Biggest bet: '+esc(NAMES[top[0]]||top[0]):'No team stock'} · ${(r.ps||[]).length} player share${(r.ps||[]).length===1?'':'s'}</span></span><span class="px"><b>${fm(r.tv)}</b><span class="${cls(ret)}">${pc(ret)}</span></span></button>`}).join(''):'<p class="empty">No one on this board yet.</p>'}</div>
   ${OWNER?houseHTML(rows,sel):''}`;
   $('#lbg').onclick=e=>{if(e.target.dataset.g){LB=e.target.dataset.g;rLead()}};
