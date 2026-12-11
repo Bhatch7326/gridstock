@@ -1,14 +1,23 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GridStock owner sign-in</title>
 <meta name="robots" content="noindex">
-<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:light-dark(#f3f6f4,#08100c);color:light-dark(#101512,#eef3ef)}main{max-width:420px;margin:0 auto;padding:48px 20px}h1{font-size:28px;margin:0 0 8px}input,button{font:16px system-ui,sans-serif;width:100%;min-height:48px;border-radius:12px;box-sizing:border-box}input{border:1px solid #c9d3cd;padding:0 14px;margin:12px 0;background:transparent;color:inherit}button{border:0;background:#0b6b3a;color:#fff;font-weight:700;cursor:pointer}p.n{font-size:14px;opacity:.75}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Inter+Tight:wght@600..800&display=swap" rel="stylesheet"><meta name="theme-color" content="#060807">
+<style>:root{color-scheme:dark;--acc:#3dff8f}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 Inter,system-ui,sans-serif;color:#eef3f0;-webkit-font-smoothing:antialiased;background:radial-gradient(800px 500px at 20% -10%,rgba(61,255,143,.14),transparent 60%),linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px) 0 0/48px 48px,#060807}
+main{width:min(440px,92vw);padding:30px 26px;border-radius:24px;background:rgba(20,26,23,.75);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:in .5s cubic-bezier(.2,.8,.2,1)}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.logo{display:flex;align-items:center;gap:9px;font:700 18px "Inter Tight",Inter,sans-serif;margin-bottom:24px}.logo i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:grid;place-items:center;box-shadow:0 0 18px rgba(61,255,143,.45)}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--acc);background:rgba(61,255,143,.12);border:1px solid rgba(61,255,143,.3);padding:4px 10px;border-radius:99px;margin-bottom:12px}
+h1{font:700 30px/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em;margin:0 0 8px}
+input,button{font:15px Inter,system-ui,sans-serif;width:100%;min-height:50px;border-radius:12px}
+input{border:1px solid rgba(255,255,255,.14);padding:0 14px;margin:16px 0 10px;background:rgba(255,255,255,.035);color:inherit;transition:border-color .2s,box-shadow .2s}input:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px rgba(61,255,143,.12)}
+button{border:0;background:var(--acc);color:#04130a;font-weight:600;cursor:pointer;box-shadow:0 8px 28px -8px rgba(61,255,143,.6);transition:transform .15s,filter .2s}button:hover{filter:brightness(1.08)}button:active{transform:scale(.97)}
+p.n{font-size:13.5px;color:#8b9690}#m{min-height:1.5em;margin-top:14px}#m.ok{color:var(--acc)}</style>
 <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script></head>
-<body><main><h1>Owner sign-in</h1><p class="n">Sign in to see the house view on the Leaders tab. Only the owner's email is allowed.</p>
+<body><main><div class="logo"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#04130a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i>GridStock</div><span class="tag">Owner only</span><h1>House sign-in</h1><p class="n">Sign in to see the house view on the Leaders tab. Only the owner's email is allowed.</p>
 <form id="f"><input type="email" id="e" required placeholder="Your email" autocomplete="email"><button>Email me a sign-in link</button></form><p id="m" class="n"></p></main>
 <script>
 {const C=window.GS_CONFIG||{},m=document.getElementById('m');
 document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();if(!window.supabase||!C.url){m.textContent='Not set up yet.';return}
  const sb=window.supabase.createClient(C.url,C.key);const to=new URL('index.html',location.href).href;
  const {error}=await sb.auth.signInWithOtp({email:document.getElementById('e').value.trim(),options:{emailRedirectTo:to}});
- m.textContent=error?'That did not work: '+error.message:'Check your email and tap the link on this device. It opens GridStock with the house view on the Leaders tab.'}}
+ m.className=error?'n':'n ok';m.textContent=error?'That did not work: '+error.message:'Check your email and tap the link on this device. It opens GridStock with the house view on the Leaders tab.'}}
 </script></body></html>
