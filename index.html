@@ -281,7 +281,7 @@ const cls=v=>v>.0001?'up':v<-.0001?'dn':'mut';
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 const NAMES={ARI:'Arizona Cardinals',ATL:'Atlanta Falcons',BAL:'Baltimore Ravens',BUF:'Buffalo Bills',CAR:'Carolina Panthers',CHI:'Chicago Bears',CIN:'Cincinnati Bengals',CLE:'Cleveland Browns',DAL:'Dallas Cowboys',DEN:'Denver Broncos',DET:'Detroit Lions',GB:'Green Bay Packers',HOU:'Houston Texans',IND:'Indianapolis Colts',JAX:'Jacksonville Jaguars',KC:'Kansas City Chiefs',LA:'Los Angeles Rams',LAC:'Los Angeles Chargers',LV:'Las Vegas Raiders',MIA:'Miami Dolphins',MIN:'Minnesota Vikings',NE:'New England Patriots',NO:'New Orleans Saints',NYG:'New York Giants',NYJ:'New York Jets',PHI:'Philadelphia Eagles',PIT:'Pittsburgh Steelers',SEA:'Seattle Seahawks',SF:'San Francisco 49ers',TB:'Tampa Bay Buccaneers',TEN:'Tennessee Titans',WAS:'Washington Commanders'};
 const DIVC={'AFC East':'#c8102e','AFC North':'#d35400','AFC South':'#0b7a75','AFC West':'#7a1fa2','NFC East':'#1d4ed8','NFC North':'#2f6f2a','NFC South':'#b8860b','NFC West':'#9c2f5a'};
-const W8={ew:1,po:32,wc:26,dv:31,cf:36,sb:52},CNT={ew:272,po:14,wc:8,dv:4,cf:2,sb:1};
+const BASE=15,W8={ew:2,po:4,wc:4,dv:6,cf:8,sb:24},CNT={ew:272,po:14,wc:8,dv:4,cf:2,sb:1};
 const SPREAD=.03,MARKUP=.05,KEY='gridstock-v1';
 let D,ST,TEAMS,TW={},PW={},MULT={},G=null;
 
@@ -289,8 +289,8 @@ let D,ST,TEAMS,TW={},PW={},MULT={},G=null;
 async function load(){
   let j;if(window.__DATA)j=window.__DATA;else{const r=await fetch('data.json',{cache:'no-store'});const rd=r.body.getReader();let got=0,parts=[];for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#prog').textContent=Math.round(got/1024)+' KB'}const b=new Uint8Array(got);let o=0;for(const p of parts){b.set(p,o);o+=p.length}j=JSON.parse(new TextDecoder().decode(b))}
   D=j;ST=D.stock;TEAMS=ST.teams;
-  const tot=Object.keys(W8).reduce((a,k)=>a+W8[k]*CNT[k],0);for(const k in W8)W8[k]*=1176/tot;
-  for(const s in ST.seasons)for(const st of ST.seasons[s].steps)st.p=TEAMS.map((_,i)=>Object.keys(W8).reduce((a,k)=>a+W8[k]*st.c[k][i],0));
+  const tot=32*BASE+Object.keys(W8).reduce((a,k)=>a+W8[k]*CNT[k],0);if(Math.abs(tot-1176)>.01)for(const k in W8)W8[k]*=(1176-32*BASE)/(tot-32*BASE);
+  for(const s in ST.seasons)for(const st of ST.seasons[s].steps)st.p=TEAMS.map((_,i)=>BASE+Object.keys(W8).reduce((a,k)=>a+W8[k]*st.c[k][i],0));
   for(const [s,w,t,op,h,ip,act] of D.games)((TW[s]??={})[w]??=[]).push({t,op,h,ip,act});
   for(const p of D.players)for(const [w,pr,act] of p.w)((PW[p.s]??={})[w]??=[]).push({id:p.i,n:p.n,pos:p.p,t:p.t,pr,act,s:p.s});
 }
@@ -411,14 +411,14 @@ function liveCard(){if(!liveOK()||!LIVE.on)return LIVE.err&&liveOK()?`<div class
 function ticker(){const ch=t=>G.k?fair(t)/Math.max(.05,fair(t,G.k-1))-1:0;const it=[...TEAMS].sort((a,b)=>fair(b)-fair(a)).map(t=>{const c=ch(t);return `<button class="tk" data-team="${t}">${t} <em>${fm(ask(t))}</em> <span class="${cls(c)}">${c>0?'▲':c<0?'▼':''} ${G.k?pc(c):'—'}</span></button>`}).join('');return `<div class="ticker" aria-label="Team prices"><div class="tk-in">${it}${it}</div></div>`}
 function badge(t){const c=DIVC[divOf(t)]||'#444';return `<span class="badge" style="background:linear-gradient(140deg,${c},color-mix(in srgb,${c} 45%,#000))">${esc(t)}</span>`}
 function teamRow(t){const p=ask(t),pv=G.k?fair(t,G.k-1):fair(t),ch=pv>.05?fair(t)/pv-1:0,h=G.team[t];
-  return `<button class="it ${FLASH[t]>0?'fl-up':FLASH[t]<0?'fl-dn':''}" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t]||t)}</span><span class="sub">${liveBadge(t)||`${record(t)} · ${REACH[pricedFor(t)].replace('Priced to ','priced to ')}`}${h?` · you own ${h.sh.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(p)}</b><span class="${tLocked(t)?'mut':cls(ch)}">${tLocked(t)?'playing':G.k?pc(ch):'&nbsp;'}</span></span></button>`}
+  return `<button class="it ${FLASH[t]>0?'fl-up':FLASH[t]<0?'fl-dn':''}" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t]||t)}</span><span class="sub">${liveBadge(t)||`${record(t)} · projected ${projRec(t).txt}`}${h?` · you own ${h.sh.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(p)}</b><span class="${tLocked(t)?'mut':cls(ch)}">${tLocked(t)?'playing':G.k?pc(ch):'&nbsp;'}</span></span></button>`}
 const chance=x=>x>=.995?'99%':x>0&&x<.005?'<1%':Math.round(x*100)+'%';
 let TF='price';
 function rTeams(){
   const el=$('#v-teams');const ts=[...TEAMS];
   const key={price:t=>-fair(t),move:t=>-(G.k?fair(t)/Math.max(.05,fair(t,G.k-1)):0),owned:t=>-(G.team[t]?.sh||0)*fair(t),az:t=>NAMES[t]}[TF];
   ts.sort((a,b)=>{const x=key(a),y=key(b);return typeof x==='string'?x.localeCompare(y):x-y});
-  el.innerHTML=`<h2>Team stock</h2><p class="note">Each share pays at season's end by how far the team goes: ${ladder().map(([n,v])=>`${n} ${f0(v)}`).join(' · ')}, plus ${fm(W8.ew,0)} per regular-season win. Price is the expected payout from the betting market's odds.</p>
+  el.innerHTML=`<h2>Team stock</h2><p class="note">Each share pays a ${fm(BASE,0)} base, ${fm(W8.ew,0)} for every regular-season win, and a playoff bonus: ${ladder().slice(1).map(([n,v])=>`${n.toLowerCase()} +${f0(v)}`).join(', ')}. Beat the projected record and you get more; fall short and you still get paid for the wins. Price is the expected payout using the betting market's odds.</p>
   <div class="chips" id="tf">${[['price','Top value'],['move','Biggest gainers'],['owned','My teams'],['az','A to Z']].map(([k,l])=>`<button data-f="${k}" class="${TF===k?'on':''}">${l}</button>`).join('')}</div>
   <div class="card list two" style="padding:6px">${(TF==='owned'?ts.filter(t=>G.team[t]):ts).map(teamRow).join('')||'<p class="empty">You don’t own any teams yet.</p>'}</div>`;
   $('#tf').onclick=e=>{if(e.target.dataset.f){TF=e.target.dataset.f;rTeams()}}}
@@ -475,8 +475,13 @@ function teamSheet(t){
     <div class="fig" id="sChart" style="margin:10px 0"></div>
     <div class="gauges">${gauge(st.c.po[i],'Make playoffs')}${gauge(st.c.sb[i],'Win Super Bowl')}</div>
     ${nx?`<p class="note">Next: ${esc(nx)}</p>`:''}${h?`<p>You own <b>${h.sh.toFixed(2)} shares</b>, worth ${fm(h.sh*bid(t))} (paid ${fm(h.cost)}).</p>`:''}
-    <div class="card" style="padding:12px;margin:12px 0;background:var(--chip)"><h3 style="margin-bottom:6px">What one share pays</h3><p class="note" style="margin:0 0 8px">${REACH[pricedFor(t)]}. Plus ${fm(W8.ew,0)} per win (${st.c.ew[i].toFixed(1)} expected).</p>
-      ${(()=>{const L=ladder(),P=finishProbs(st.c,i),pf=pricedFor(t),mx=Math.max(...P);return L.map(([n,v],j)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 64px 70px;gap:8px;align-items:center;padding:6px 8px;border-radius:9px;${j===pf?'background:var(--accd);box-shadow:inset 0 0 0 1px rgba(61,255,143,.35)':''}"><span style="font-size:13.5px;${j===pf?'color:var(--acc);font-weight:600':''}">${n}</span><span style="height:6px;border-radius:4px;background:var(--acc);opacity:.75;width:${Math.max(3,P[j]/mx*100)}%"></span><span style="text-align:right;font-size:13.5px;font-variant-numeric:tabular-nums"><b>${f0(v)}</b> <span class="note">${chance(P[j])}</span></span></div>`).join('')})()}
+    <div class="card" style="padding:12px;margin:12px 0;background:var(--chip)"><h3 style="margin-bottom:6px">What one share pays</h3>
+      ${(()=>{const pr=projRec(t),wl=winsLeft(t),BW=x=>BASE+x*W8.ew,lo=Math.max(wl.w,Math.round(pr.ew)-3),hi=Math.min(wl.w+wl.left,Math.round(pr.ew)+3),ws=[];for(let x=lo;x<=hi;x++)ws.push(x);const L=ladder(),P=finishProbs(st.c,i),mx=Math.max(...P),mid=Math.round(pr.ew);
+        return `<p class="note" style="margin:0 0 8px">Projected record <b style="color:var(--ink)">${pr.txt}</b> (${pr.ew.toFixed(1)} wins${wl.left<17?`, ${wl.w} so far with ${wl.left} to play`:''}). Every share pays a ${fm(BASE,0)} base plus ${fm(W8.ew,0)} per win:</p>
+        <div style="display:grid;grid-template-columns:repeat(${ws.length},1fr);gap:4px;margin-bottom:12px">${ws.map(x=>`<div style="text-align:center;padding:7px 2px;border-radius:9px;border:1px solid ${x===mid?'rgba(61,255,143,.45)':'var(--line)'};background:${x===mid?'var(--accd)':'transparent'}"><div style="font-size:11.5px;color:var(--mut)">${x}–${17-x}</div><b style="font-size:13.5px;${x===mid?'color:var(--acc)':''}">${f0(BW(x))}</b></div>`).join('')}</div>
+        <p class="note" style="margin:0 0 6px">Plus a playoff bonus by how far they go:</p>
+        ${L.map(([n,v],j)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 64px 76px;gap:8px;align-items:center;padding:5px 8px;border-radius:9px"><span style="font-size:13.5px">${n}</span><span style="height:6px;border-radius:4px;background:var(--acc);opacity:.75;width:${Math.max(3,P[j]/mx*100)}%"></span><span style="text-align:right;font-size:13.5px;font-variant-numeric:tabular-nums"><b>+${f0(v)}</b> <span class="note">${chance(P[j])}</span></span></div>`).join('')}
+        <p class="note" style="margin:8px 0 0">Example: finish ${mid}–${17-mid} and lose in the Divisional round = ${f0(BW(mid))} + ${f0(L[2][1])} = <b style="color:var(--ink)">${f0(BW(mid)+L[2][1])}</b> a share. The worst possible finish still pays ${f0(BW(wl.w))}.</p>`})()}
     </div>
     <div id="tbody"></div>`,s=>{draw(s);lineChart(s.querySelector('#sChart'),hist,steps().slice(0,G.k+1).map(x=>x.lab))})}
 function gauge(x,l){const p=Math.max(0,Math.min(1,x))*100;return `<div class="gauge"><svg viewBox="0 0 120 70"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#1fd672"/><stop offset="1" stop-color="#b6ff5c"/></linearGradient></defs><path d="M12 62a48 48 0 0 1 96 0" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="9" stroke-linecap="round"/><path class="arc" pathLength="100" style="--to:${(100-p).toFixed(1)}" d="M12 62a48 48 0 0 1 96 0" fill="none" stroke="url(#gg)" stroke-width="9" stroke-linecap="round" filter="drop-shadow(0 0 5px rgba(61,255,143,.6))"/></svg><b>${chance(x)}</b><span>${l}</span></div>`}
@@ -484,8 +489,10 @@ const FIN=['Miss playoffs','Lose Wild Card','Lose Divisional','Lose conference t
 function ladder(){const k=['po','wc','dv','cf','sb'];let c=0;const out=[[FIN[0],0]];k.forEach((x,i)=>{c+=W8[x];out.push([FIN[i+1],c])});return out}
 function finishProbs(c,i){const po=c.po[i],wc=c.wc[i],dv=c.dv[i],cf=c.cf[i],sb=c.sb[i];return [1-po,po-wc,wc-dv,dv-cf,cf-sb,sb].map(x=>Math.max(0,x))}
 const REACH=['Priced to miss the playoffs','Priced to make the playoffs','Priced to win a playoff game','Priced to reach the conference title game','Priced to reach the Super Bowl','Priced to win it all'];
-function pricedFor(t,k=G.k){const i=TI(t),st=steps()[k],ew=st.c.ew[i]*W8.ew,p=fair(t,k)-ew,L=ladder();let j=0;for(let x=0;x<L.length;x++)if(L[x][1]<=p+1e-9)j=x;return j===0&&st.c.po[i]>.5?1:j}
-function maxPay(t){return W8.ew*17+W8.po+W8.wc+W8.dv+W8.cf+W8.sb}
+function projRec(t,k=G.k){const i=TI(t),ew=steps()[k].c.ew[i],w=Math.round(ew);return {ew,txt:`${w}–${17-w}`}}
+function winsLeft(t,k=G.k){let g=0,tot=0;for(const wk in TW[G.s])for(const r of TW[G.s][wk])if(r.t===t){tot++;if(+wk<=Math.min(k,nReg(G.s))&&r.act!=null)g++}return {w:Math.floor(steps()[k].wins[TI(t)]||0),left:Math.max(0,17-g)}}
+function pricedFor(t,k=G.k){const i=TI(t),st=steps()[k],ew=st.c.ew[i]*W8.ew+BASE,p=fair(t,k)-ew,L=ladder();let j=0;for(let x=0;x<L.length;x++)if(L[x][1]<=p+1e-9)j=x;return j===0&&st.c.po[i]>.5?1:j}
+function maxPay(t){return BASE+W8.ew*17+W8.po+W8.wc+W8.dv+W8.cf+W8.sb}
 function nextGame(t){if(isEnd())return null;const w=G.k+1;if(w>nReg(G.s))return 'Playoffs';const g=(TW[G.s][w]||[]).find(r=>r.t===t);return g?`Week ${w} ${g.h?'vs':'at'} ${NAMES[g.op]||g.op}`:`Week ${w}: bye`}
 function playerSheet(id){
   const r=weekPlayers().find(x=>x.id===id);if(!r)return;const w=nextWeek();

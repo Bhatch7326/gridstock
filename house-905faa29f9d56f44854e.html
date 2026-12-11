@@ -284,8 +284,8 @@ const fm=(v,d=0)=>(v<-.004?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minim
 const pc=v=>(v>0?'+':'')+(v*100).toFixed(1)+'%';
 const cls=v=>v>.0001?'up':v<-.0001?'dn':'mut';
 const NAMES={ARI:'Arizona Cardinals',ATL:'Atlanta Falcons',BAL:'Baltimore Ravens',BUF:'Buffalo Bills',CAR:'Carolina Panthers',CHI:'Chicago Bears',CIN:'Cincinnati Bengals',CLE:'Cleveland Browns',DAL:'Dallas Cowboys',DEN:'Denver Broncos',DET:'Detroit Lions',GB:'Green Bay Packers',HOU:'Houston Texans',IND:'Indianapolis Colts',JAX:'Jacksonville Jaguars',KC:'Kansas City Chiefs',LA:'Los Angeles Rams',LAC:'Los Angeles Chargers',LV:'Las Vegas Raiders',MIA:'Miami Dolphins',MIN:'Minnesota Vikings',NE:'New England Patriots',NO:'New Orleans Saints',NYG:'New York Giants',NYJ:'New York Jets',PHI:'Philadelphia Eagles',PIT:'Pittsburgh Steelers',SEA:'Seattle Seahawks',SF:'San Francisco 49ers',TB:'Tampa Bay Buccaneers',TEN:'Tennessee Titans',WAS:'Washington Commanders'};
-const W8={ew:1,po:32,wc:26,dv:31,cf:36,sb:52},CNT={ew:272,po:14,wc:8,dv:4,cf:2,sb:1};
-const MAXPAY=()=>W8.ew*17+W8.po+W8.wc+W8.dv+W8.cf+W8.sb;
+const BASE=15,W8={ew:2,po:4,wc:4,dv:6,cf:8,sb:24},CNT={ew:272,po:14,wc:8,dv:4,cf:2,sb:1};
+const MAXPAY=()=>BASE+W8.ew*17+W8.po+W8.wc+W8.dv+W8.cf+W8.sb;
 const COL={mm:'#8b9690',fair:'#3dff8f',dyn:'#f0b44c',pool:'#5ab4ff'};
 const MNAME={mm:'Fixed spread at projection',fair:'Fair-multiplier markup (current)',dyn:'Dynamic, demand priced',pool:'Pool with a fee'};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
@@ -328,7 +328,7 @@ function renderLive(){const el=$('#t-live');const groups=[...new Set(BOARD.map(g
   const ex={},exc={};for(const r of rows)for(const [t,x] of Object.entries(r.team||{})){ex[t]=(ex[t]||0)+(+x.sh);exc[t]=(exc[t]||0)+(+x.cost)}
   const sv=LBG.split(' ')[0],cur=D?.stock?.seasons?.[sv]?.steps?.at(-1),TI=t=>D?D.stock.teams.indexOf(t):-1;
   const winsLeft=t=>{if(!D)return {w:0,left:17};let w=0,g=0,tot=0;for(const r of D.games)if(r[0]==sv&&r[2]===t){tot++;if(r[8]!=null){g++;w+=r[8]}}return {w,left:tot-g}};
-  const sbPay=t=>{const x=winsLeft(t);return W8.ew*(x.w+x.left)+W8.po+W8.wc+W8.dv+W8.cf+W8.sb};
+  const sbPay=t=>{const x=winsLeft(t);return BASE+W8.ew*(x.w+x.left)+W8.po+W8.wc+W8.dv+W8.cf+W8.sb};
   const exl=Object.entries(ex).map(([t,s])=>{const pay=s*sbPay(t),i=TI(t);return [t,s,pay,pay-exc[t],cur&&i>=0?cur.c.sb[i]:null,cur&&i>=0?s*cur.p[i]:null]}).sort((a,b)=>b[3]-a[3]).slice(0,8);
   el.innerHTML=`<h2>House profit and loss</h2><p class="note">The house is the other side of every trade. Profit is what players have lost, counting open positions at today's value${rows.some(r=>r.lv!=null)?' (live values during games are provisional)':''}. Updates live as people play.</p>
   <div class="chips">${groups.map(g=>`<button data-g="${esc(g)}" class="${g===LBG?'on':''}">${esc(g)}</button>`).join('')}</div>
@@ -338,7 +338,7 @@ function renderLive(){const el=$('#t-live');const groups=[...new Set(BOARD.map(g
   <div class="kpi"><span>Player shares riding</span><b>${fm(lo+sh)}</b><span>${fm(lo)} long · ${fm(sh)} short</span></div>
   <div class="kpi"><span>All boards combined</span><b class="${cls(tot(all))}">${fm(tot(all),2)}</b><span>${all.length} players · ${fm(fees(all))} earned</span></div></div>
   <div class="dash"><div><div class="card"><h3>House result by player</h3><div id="lbars"></div></div></div>
-  <div><div class="card"><h3>If a team wins the Super Bowl</h3><p class="note">What the house would pay on that team's stock if it wins every remaining game and the title, minus what customers paid for it. A champion share pays ${fm(W8.sb+W8.cf+W8.dv+W8.wc+W8.po)} plus ${fm(W8.ew)} a win. The odds column shows how likely that is.</p><div class="scroll"><table><thead><tr><th>Team</th><th class="r">Shares</th><th class="r">Paid in</th><th class="r">Would pay</th><th class="r">House net</th><th class="r">SB odds</th><th class="r">Fair value now</th></tr></thead><tbody>${exl.length?exl.map(([t,s,pay,net,sb,fv])=>`<tr><td>${esc(t)}</td><td class="r">${s.toFixed(1)}</td><td class="r">${fm(exc[t])}</td><td class="r">${fm(pay)}</td><td class="r dn">-${fm(net)}</td><td class="r">${sb==null?'':(sb*100).toFixed(sb<.01?1:0)+'%'}</td><td class="r">${fv==null?'':fm(fv)}</td></tr>`).join(''):'<tr><td colspan="7" class="note">No team stock held.</td></tr>'}</tbody></table></div></div>
+  <div><div class="card"><h3>If a team wins the Super Bowl</h3><p class="note">What the house would pay on that team's stock if it wins every remaining game and the title, minus what customers paid for it. A champion share pays ${fm(W8.sb+W8.cf+W8.dv+W8.wc+W8.po)} in bonuses plus the ${fm(BASE)} base and ${fm(W8.ew)} a win. The odds column shows how likely that is.</p><div class="scroll"><table><thead><tr><th>Team</th><th class="r">Shares</th><th class="r">Paid in</th><th class="r">Would pay</th><th class="r">House net</th><th class="r">SB odds</th><th class="r">Fair value now</th></tr></thead><tbody>${exl.length?exl.map(([t,s,pay,net,sb,fv])=>`<tr><td>${esc(t)}</td><td class="r">${s.toFixed(1)}</td><td class="r">${fm(exc[t])}</td><td class="r">${fm(pay)}</td><td class="r dn">-${fm(net)}</td><td class="r">${sb==null?'':(sb*100).toFixed(sb<.01?1:0)+'%'}</td><td class="r">${fv==null?'':fm(fv)}</td></tr>`).join(''):'<tr><td colspan="7" class="note">No team stock held.</td></tr>'}</tbody></table></div></div>
   <div class="card"><h3>Players</h3><div class="scroll"><table><thead><tr><th>Name</th><th class="r">Value</th><th class="r">Fees paid</th><th class="r">Last seen</th></tr></thead><tbody>${rows.sort((a,b)=>V(b)-V(a)).map(r=>`<tr><td>${esc(r.n||'Player')}</td><td class="r ${cls(V(r)-1000)}">${fm(V(r),2)}</td><td class="r">${fm(+r.fees||0,2)}</td><td class="r mut">${r.up?new Date(r.up).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}</td></tr>`).join('')}</tbody></table></div></div></div></div>`;
   el.querySelector('.chips').onclick=e=>{if(e.target.dataset.g){LBG=e.target.dataset.g;renderLive()}};
   bars($('#lbars'),rows.map(r=>[r.n||'Player',1000-V(r)]).sort((a,b)=>b[1]-a[1]))}
@@ -347,8 +347,8 @@ function renderLive(){const el=$('#t-live');const groups=[...new Set(BOARD.map(g
 let D=null,PW={},labReady=false;
 async function loadData(){try{D=await (await fetch('data.json',{cache:'no-store'})).json()}catch(e){$('#t-lab').innerHTML='<div class="card">Could not load the season data.</div>';return}
   for(const p of D.players)for(const [w,pr,act] of p.w)if(act!=null&&pr>=5)((PW[p.s]??={})[w]??=[]).push({id:p.i,pos:p.p,pr,act});
-  const tot=Object.keys(W8).reduce((a,k)=>a+W8[k]*CNT[k],0);for(const k in W8)W8[k]*=1176/tot;
-  for(const s in D.stock.seasons)for(const st of D.stock.seasons[s].steps)st.p=D.stock.teams.map((_,i)=>Object.keys(W8).reduce((a,k)=>a+W8[k]*st.c[k][i],0));
+  const tot=32*BASE+Object.keys(W8).reduce((a,k)=>a+W8[k]*CNT[k],0);if(Math.abs(tot-1176)>.01)for(const k in W8)W8[k]*=(1176-32*BASE)/(tot-32*BASE);
+  for(const s in D.stock.seasons)for(const st of D.stock.seasons[s].steps)st.p=D.stock.teams.map((_,i)=>BASE+Object.keys(W8).reduce((a,k)=>a+W8[k]*st.c[k][i],0));
   if(!$('#t-lab').hidden)initLab();if(BOARD.length)renderLive()}
 const BK=[0,8,12,16,20,99],bk=pr=>BK.findIndex((x,i)=>pr>=x&&pr<BK[i+1]);
 function fitMult(skip){const M={},L={};for(const s in PW){if(+s===skip)continue;for(const w in PW[s])for(const r of PW[s][w]){const k=r.pos+bk(r.pr);const c=(M[k]??=[0,0,0]);c[0]+=r.act;c[1]+=r.pr;c[2]++;(L[k]??=[]).push([r.pr,r.act])}}
