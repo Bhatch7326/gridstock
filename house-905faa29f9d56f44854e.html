@@ -287,7 +287,7 @@ const NAMES={ARI:'Arizona Cardinals',ATL:'Atlanta Falcons',BAL:'Baltimore Ravens
 const BASE=15,W8={ew:2,po:4,wc:4,dv:6,cf:8,sb:24},CNT={ew:272,po:14,wc:8,dv:4,cf:2,sb:1};
 const MAXPAY=()=>BASE+W8.ew*17+W8.po+W8.wc+W8.dv+W8.cf+W8.sb;
 const COL={mm:'#8b9690',fair:'#3dff8f',dyn:'#f0b44c',pool:'#5ab4ff'};
-const MNAME={mm:'Fixed spread at projection',fair:'Fair-multiplier markup (current)',dyn:'Dynamic, demand priced',pool:'Pool with a fee'};
+const MNAME={mm:'Fixed spread at projection',fair:'Fair-multiplier markup',dyn:'Dynamic, demand priced (live)',pool:'Pool with a fee'};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 
 /* ---------- charts ---------- */
@@ -364,14 +364,15 @@ const SL={
   low:['Extra markup under 8 pts',0,.15,.005,.05,v=>(v*100).toFixed(1)+'%','Low projections are the most volatile'],
   smk:['Short markup',0,.2,.005,.08,v=>(v*100).toFixed(1)+'%','Taken off the short line'],
   spread:['Fixed spread',0,.2,.005,.06,v=>(v*100).toFixed(1)+'%','Used by the fixed-spread model (and teams)'],
-  k:['Demand pricing strength',0,1,.05,.3,v=>v.toFixed(2),'How fast popular picks get pricier'],
+  k:['Demand pricing strength',0,3,.05,1,v=>v.toFixed(2),'How fast popular picks get pricier'],
+  cap:['Max demand move',0,.3,.005,.04,v=>(v*100).toFixed(1)+'%','Furthest a price can drift from fair (live app: 4%)'],
   rake:['Pool fee',0,.15,.005,.05,v=>(v*100).toFixed(1)+'%','House keeps this share of the pool'],
   shortPct:['Customers who short',0,.6,.01,.2,v=>Math.round(v*100)+'%','When shorts are on'],
   hype:['Hype bias',0,2,.05,.6,v=>v.toFixed(2),'How much customers pile onto stars'],
   sharp:['Sharp customers',0,.5,.01,.08,v=>Math.round(v*100)+'%','Customers with a real read on results'],
   skill:['Sharp edge',0,2,.05,.5,v=>v.toFixed(2),'How good the sharps are'],
 };
-const GROUPS=[['Customers',['bettors','stake','hype','shortPct','sharp','skill']],['Player pricing',['mk','low','smk']],['Other models',['spread','k','rake']]];
+const GROUPS=[['Customers',['bettors','stake','hype','shortPct','sharp','skill']],['Player pricing',['mk','low','smk']],['Other models',['spread','k','cap','rake']]];
 function initLab(){labReady=true;const el=$('#t-lab');const seasons=Object.keys(PW).sort();
   el.innerHTML=`<h2>Model lab</h2><p class="note">Replays real NFL seasons with simulated customers and compares how much each house model keeps. Prices are learned only from the other seasons, so each season is a fair out-of-sample test.</p>
   <div class="lab"><div class="card ctl">
@@ -405,7 +406,7 @@ function week(A,p,r){const n=A.length,N=p.bettors,nS=Math.round(N*p.sharp),h=p.s
     o.mm+=stake-pay(side,stake,a.pr*(1+h),a.pr*(1-h),a.act);
     const FL=teams?a.fl*(1+h):a.fl*(1+p.mk+lowx),FS=teams?a.fs*(1-h):a.fs*(1-p.smk-lowx);
     o.fair+=stake-pay(side,stake,FL,FS,a.act);
-    const f=Math.max(.6,Math.min(1.6,1+p.k*e[i]/hb));o.dyn+=stake-pay(side,stake,FL*f,FS*f,a.act);e[i]+=side*stake;
+    const f=1+p.cap*Math.tanh(p.k*e[i]/hb);o.dyn+=stake-pay(side,stake,FL*f,FS*f,a.act);e[i]+=side*stake;
     pot+=stake;claims+=pay(side,stake,a.pr,a.pr,a.act)}
   o.pool=pot*p.rake;return o}
 function run(){if(!D)return;const p=P(),sv=$('#seas').value,ss=(sv==='all'?Object.keys(PW).sort():[sv]).map(Number);const MS=MKT==='players'?['mm','fair','dyn','pool']:['mm','dyn','pool'];

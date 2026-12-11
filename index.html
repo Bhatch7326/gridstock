@@ -145,6 +145,8 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .feed .r{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .feed .r:last-child{border-bottom:0}
 .feed .r span:last-child{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* demand */
+.dchip{display:block;font-size:10.5px;font-weight:600;opacity:.85}.note .dchip{display:inline}
 /* live */
 .shtag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--dn);background:rgba(255,77,109,.12);border:1px solid rgba(255,77,109,.35);padding:1px 6px;border-radius:6px;vertical-align:2px}
 .lv{color:var(--acc);font-weight:600}.lv.done{color:var(--mut)}
@@ -302,10 +304,10 @@ function fitMult(skip){ // fair price per projected point by position and size, 
   const S={};for(const pos in M)S[pos]=M[pos].map((_,b)=>{const L=SL[pos]?.[b]||[];if(L.length<=30)return .9;let lo=.3,hi=2.5;for(let it=0;it<32;it++){const x=(lo+hi)/2;let v=0;for(const [pr,a] of L)v+=Math.min(a,2*x*pr)/(x*pr);if(v/L.length>1)lo=x;else hi=x}return (lo+hi)/2});
   MULT={M,B,S}}
 const SHORT_MK=.08;
-const shortPrice=r=>{const {S,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(.5,r.pr*(S?.[r.pos]?.[b]??.9)*(1-SHORT_MK-(r.pr<8?.05:0)))};
+const shortPrice=r=>{const {S,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(.5,r.pr*(S?.[r.pos]?.[b]??.9)*(1-SHORT_MK-(r.pr<8?.05:0))*dmf('player',r.id))};
 const isS=p=>p.side==='short';
 const pv=(p,x)=>isS(p)?p.sh*(2*p.price-Math.min(x,2*p.price)):p.sh*x; // value of a holding if the player scores x
-const playerPrice=r=>{const {M,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(1,r.pr*(M[r.pos]?.[b]??1)*(1+mk(r.pr)))};
+const playerPrice=r=>{const {M,B}=MULT;const b=B.findIndex((x,i)=>r.pr>=x&&r.pr<B[i+1]);return Math.max(1,r.pr*(M[r.pos]?.[b]??1)*(1+mk(r.pr))*dmf('player',r.id))};
 const MIN_PROJ=5,mk=pr=>MARKUP+(pr<8?.05:0); // low projections are the most volatile, so they carry an extra 5%
 const steps=()=>ST.seasons[G.s].steps;
 const nReg=s=>Math.max(...Object.keys(TW[s]).map(Number));
@@ -319,7 +321,15 @@ const done=()=>ST.seasons[G.s].done;
 const TI=t=>TEAMS.indexOf(t);
 const divOf=t=>Object.entries(ST.div).find(([k,v])=>v.includes(t))?.[0]||'';
 const fair=(t,k=G.k)=>steps()[k].p[TI(t)];
-const ask=t=>isEnd()?fair(t):fair(t)*(1+SPREAD),bid=t=>isEnd()?fair(t):fair(t)*(1-SPREAD);
+/* demand pricing (live season only): price drifts with everyone's net buying, at most DCAP from fair */
+const DCAP=.04,DS={team:600,player:250};let DEM={team:{},player:{}};
+const dmf=(kind,key)=>1+(DEM[kind][key]||0);
+function calcDemand(){DEM={team:{},player:{}};if(!G||!G.live||isEnd())return;const grp=`${G.s} live`,w=nextWeek(),E={team:{},player:{}};
+  for(const r of BOARD){if(!(r.live&&`${r.s} live`===grp))continue;for(const [t,x] of Object.entries(r.team||{}))E.team[t]=(E.team[t]||0)+(+x.sh)*fair(t);
+    for(const p of r.ps||[])if(+p.w===w){const k=p.id||(p.n+'|'+p.t);E.player[k]=(E.player[k]||0)+(p.sd==='s'?-1:1)*(+p.cost)}}
+  for(const kind in E)for(const k in E[kind])DEM[kind][k]=DCAP*Math.tanh(E[kind][k]/DS[kind])}
+const ask=t=>isEnd()?fair(t):fair(t)*dmf('team',t)*(1+SPREAD),bid=t=>isEnd()?fair(t):fair(t)*dmf('team',t)*(1-SPREAD);
+const dchip=(kind,key)=>{const d=DEM[kind][key]||0;return Math.abs(d)<.005?'':`<span class="dchip ${d>0?'up':'dn'}" title="Price moved by demand">${d>0?'▲':'▼'} demand ${(Math.abs(d)*100).toFixed(1)}%</span>`};
 const nextWeek=()=>G.k<nReg(G.s)?G.k+1:null; // week whose player shares are on sale
 const stepName=k=>{const l=steps()[k].lab;return l==='Preseason'?'Preseason':l};
 function record(t,k=G.k){const st=steps()[k];const w=st.wins[TI(t)];let g=0;for(const wk in TW[G.s])if(+wk<=Math.min(k,nReg(G.s)))for(const r of TW[G.s][wk])if(r.t===t&&r.act!=null)g++;const W=Math.floor(w),T=w%1?1:0;return `${W}–${g-W-T}${T?'–1':''}`}
@@ -372,7 +382,7 @@ function liveBadge(t){const g=LIVE.games[t];if(!g||!liveOK())return '';if(g.st==
 
 /* ---------- render shell ---------- */
 let VIEW='home';
-function render(){
+function render(){calcDemand();
   const tv=liveTotal(),ch=tv/1000-1,isLv=liveOK()&&LIVE.on;
   tween($('#tv'),tv);$('#tc').innerHTML=`<span class="chg ${ch>=0?'up':'dn'}">${ch>=0?'▲':'▼'} ${pc(ch)}</span>`;
   $('#tsub').innerHTML=`${isLv?'<span class="lvchip">● LIVE · provisional</span> ':''}${fm(G.cash)} cash · ${fm(teamVal())} team stock · ${fm(isLv?psLive():psVal())} player shares`;
@@ -417,7 +427,7 @@ function liveCard(){if(!liveOK()||!LIVE.on)return LIVE.err&&liveOK()?`<div class
 function ticker(){const ch=t=>G.k?fair(t)/Math.max(.05,fair(t,G.k-1))-1:0;const it=[...TEAMS].sort((a,b)=>fair(b)-fair(a)).map(t=>{const c=ch(t);return `<button class="tk" data-team="${t}">${t} <em>${fm(ask(t))}</em> <span class="${cls(c)}">${c>0?'▲':c<0?'▼':''} ${G.k?pc(c):'—'}</span></button>`}).join('');return `<div class="ticker" aria-label="Team prices"><div class="tk-in">${it}${it}</div></div>`}
 function badge(t){const c=DIVC[divOf(t)]||'#444';return `<span class="badge" style="background:linear-gradient(140deg,${c},color-mix(in srgb,${c} 45%,#000))">${esc(t)}</span>`}
 function teamRow(t){const p=ask(t),pv=G.k?fair(t,G.k-1):fair(t),ch=pv>.05?fair(t)/pv-1:0,h=G.team[t];
-  return `<button class="it ${FLASH[t]>0?'fl-up':FLASH[t]<0?'fl-dn':''}" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t]||t)}</span><span class="sub">${liveBadge(t)||`${record(t)} · projected ${projRec(t).txt}`}${h?` · you own ${h.sh.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(p)}</b><span class="${tLocked(t)?'mut':cls(ch)}">${tLocked(t)?'playing':G.k?pc(ch):'&nbsp;'}</span></span></button>`}
+  return `<button class="it ${FLASH[t]>0?'fl-up':FLASH[t]<0?'fl-dn':''}" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t]||t)}</span><span class="sub">${liveBadge(t)||`${record(t)} · projected ${projRec(t).txt}`}${h?` · you own ${h.sh.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(p)}</b>${dchip('team',t)}<span class="${tLocked(t)?'mut':cls(ch)}">${tLocked(t)?'playing':G.k?pc(ch):'&nbsp;'}</span></span></button>`}
 const chance=x=>x>=.995?'99%':x>0&&x<.005?'<1%':Math.round(x*100)+'%';
 let TF='price';
 function rTeams(){
@@ -444,7 +454,7 @@ function rPlayers(){
   $('#pf').onclick=e=>{if(e.target.dataset.f){PF=e.target.dataset.f;rPlayers()}}}
 const POSC={QB:'#b23a48',RB:'#1d6fb8',WR:'#0b7a4b',TE:'#a35d00'};
 function playerRow(r){const own=G.ps.filter(p=>p.id===r.id&&p.w===nextWeek()).reduce((a,p)=>a+p.sh,0);
-  return `<button class="it" data-player="${esc(r.id)}"><span class="badge" style="background:linear-gradient(140deg,${POSC[r.pos]},color-mix(in srgb,${POSC[r.pos]} 45%,#000))">${esc(r.pos)}</span><span><span class="nm">${esc(r.n)}</span><span class="sub">${esc(NAMES[r.t]||r.t)} · projected ${r.pr.toFixed(1)} pts${own?` · you own ${own.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(r.price)}</b><span class="mut">${started(nextWeek(),r.t)?(LIVE.on&&lp(r)!=null?`${lp(r).toFixed(1)} pts live`:'locked'):'per share'}</span></span></button>`}
+  return `<button class="it" data-player="${esc(r.id)}"><span class="badge" style="background:linear-gradient(140deg,${POSC[r.pos]},color-mix(in srgb,${POSC[r.pos]} 45%,#000))">${esc(r.pos)}</span><span><span class="nm">${esc(r.n)}</span><span class="sub">${esc(NAMES[r.t]||r.t)} · projected ${r.pr.toFixed(1)} pts${own?` · you own ${own.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(r.price)}</b>${dchip('player',r.id)}<span class="mut">${started(nextWeek(),r.t)?(LIVE.on&&lp(r)!=null?`${lp(r).toFixed(1)} pts live`:'locked'):'per share'}</span></span></button>`}
 function resultCode(){const o={v:1,n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,[+x.sh.toFixed(4),+x.cost.toFixed(2)]])),ps:G.ps.map(p=>[p.n,p.w,+p.cost.toFixed(2)]),vals:G.vals.map(x=>+x.toFixed(2)),at:Date.now()};return 'GS1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 async function copyCode(){const c=resultCode();try{await navigator.clipboard.writeText(c);toast('Code copied. Text it to the organizer')}catch(e){openSheet(`<div class="hd"><h2 style="font-size:20px">Your results code</h2><button class="x" aria-label="Close">×</button></div><p class="note">Copy all of this and send it to the organizer.</p><textarea readonly style="width:100%;min-height:140px;font:13px monospace;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:10px">${esc(c)}</textarea>`)}}
 function rPort(){
@@ -477,7 +487,7 @@ function teamSheet(t){
     if(!isEnd())bindAmounts(s,max,upd);else{s.querySelector('#tgo').textContent='Cash out';s.querySelector('#tgo').disabled=!h}
     s.querySelector('#tgo').onclick=()=>{const v=isEnd()?(h?h.sh*bid(t):0):+s.querySelector('#amt').value;isBuy&&!isEnd()?buyTeam(t,v):sellTeam(t,v);closeSheet();render()}};
   openSheet(`<div class="hd">${badge(t)}<div><h2 style="font-size:20px">${esc(NAMES[t])}</h2><span class="note">${esc(divOf(t))} · ${record(t)}</span></div><button class="x" aria-label="Close">×</button></div>
-    <div class="row1" style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span class="big">${fm(ask(t))}</span><div class="note">buy price · sell at ${fm(bid(t))}</div></div><div style="text-align:right"><b class="${cls(hist.at(-1)-hist[0])}">${pc(hist.at(-1)/hist[0]-1)}</b><div class="note">this season</div></div></div>
+    <div class="row1" style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span class="big">${fm(ask(t))}</span><div class="note">buy price · sell at ${fm(bid(t))} ${dchip('team',t)}</div></div><div style="text-align:right"><b class="${cls(hist.at(-1)-hist[0])}">${pc(hist.at(-1)/hist[0]-1)}</b><div class="note">this season</div></div></div>
     <div class="fig" id="sChart" style="margin:10px 0"></div>
     <div class="gauges">${gauge(st.c.po[i],'Make playoffs')}${gauge(st.c.sb[i],'Win Super Bowl')}</div>
     ${nx?`<p class="note">Next: ${esc(nx)}</p>`:''}${h?`<p>You own <b>${h.sh.toFixed(2)} shares</b>, worth ${fm(h.sh*bid(t))} (paid ${fm(h.cost)}).</p>`:''}
@@ -552,7 +562,7 @@ async function share(){const txt=`I turned $1,000 into ${fm(total(),0)} (${pc(to
 
 /* ---------- leaderboard (shared db) + house view (owner only) ---------- */
 let BERR='',DB=null,ME=null,USER=null,OWNER=false,BOARD=[],BSTATE='loading',CANW=null,lastPush='',pushT=null;
-function snapshotDoc(){return {n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),lv:liveOK()&&LIVE.on?+liveTotal().toFixed(2):null,cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr,sd:isS(p)?'s':'l',px:+p.price.toFixed(2)})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),at:Date.now()}}
+function snapshotDoc(){return {n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),lv:liveOK()&&LIVE.on?+liveTotal().toFixed(2):null,cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({id:p.id,n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr,sd:isS(p)?'s':'l',px:+p.price.toFixed(2)})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),at:Date.now()}}
 function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(error){BERR='save: '+error.message;if(VIEW==='lead')rLead()}if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
 async function initShared(){
   try{const C=window.GS_CONFIG||{};if(!window.supabase||!C.url||!C.key){BERR=!window.supabase?'library did not load':'missing config';BSTATE='off';if(VIEW==='lead')rLead();return}
@@ -564,8 +574,8 @@ async function initShared(){
     const to=setTimeout(()=>{if(BSTATE==='loading'){BSTATE='slow';if(VIEW==='lead')rLead()}},10000);
     const {data,error}=await sb.from('players').select('id,doc');clearTimeout(to);
     if(error){BERR='read: '+error.message;BSTATE='off';if(VIEW==='lead')rLead();return}
-    BOARD=(data||[]).map(r=>({...r.doc,id:r.id}));BSTATE='ok';CANW=true;
-    sb.channel('players-live').on('postgres_changes',{event:'*',schema:'public',table:'players'},p=>{const r=p.new;if(!r?.id)return;const i=BOARD.findIndex(x=>x.id===r.id),row={...r.doc,id:r.id};if(i<0)BOARD.push(row);else BOARD[i]=row;if(VIEW==='lead')rLead()}).subscribe();
+    BOARD=(data||[]).map(r=>({...r.doc,id:r.id}));BSTATE='ok';CANW=true;calcDemand();if(VIEW!=='lead')softRender();
+    sb.channel('players-live').on('postgres_changes',{event:'*',schema:'public',table:'players'},p=>{const r=p.new;if(!r?.id)return;const i=BOARD.findIndex(x=>x.id===r.id),row={...r.doc,id:r.id};if(i<0)BOARD.push(row);else BOARD[i]=row;calcDemand();if(VIEW==='lead')rLead();else softRender()}).subscribe();
     if(VIEW==='lead')rLead();pushBoard()}catch(e){BERR='error: '+(e?.message||e);BSTATE='off';if(VIEW==='lead')rLead()}}
 let LB='mine';
 function rLead(){
@@ -604,7 +614,8 @@ function barList(){const rows=BOARD.filter(r=>(r.live?`${r.s} live`:`${r.s} repl
 /* ---------- chart ---------- */
 const RO=new ResizeObserver(es=>{for(const e of es)e.target._d?.()});
 let GID=0;
-let QUIET=false;
+let QUIET=false,srT=null;
+function softRender(){clearTimeout(srT);srT=setTimeout(()=>{if(!G||$('#app').hidden||document.activeElement?.id==='pq'||!$('#sheet').hidden)return;QUIET=true;try{render()}finally{QUIET=false}},800)}
 function lineChart(el,v,labs){const id='lg'+(++GID);let first=!QUIET;el._d=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W||!v.length)return;const m={l:6,r:10,t:18,b:16};let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<1e-6){lo-=1;hi+=1}const pad=(hi-lo)*.14;lo-=pad;hi+=pad;
   const X=i=>m.l+(v.length<2?(W-m.l-m.r)/2:i*(W-m.l-m.r)/(v.length-1)),Y=x=>m.t+(hi-x)*(H-m.t-m.b)/(hi-lo);const up=v.at(-1)>=v[0],c=up?'#3dff8f':'#ff4d6d';
   const P=v.map((x,i)=>[X(i),Y(x)]);let d='M'+P[0][0].toFixed(1)+' '+P[0][1].toFixed(1);for(let i=1;i<P.length;i++){const [x0,y0]=P[i-1],[x1,y1]=P[i],mx=(x0+x1)/2;d+=`C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`}
