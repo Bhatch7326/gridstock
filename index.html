@@ -145,6 +145,9 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .feed .r{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .feed .r:last-child{border-bottom:0}
 .feed .r span:last-child{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* live */
+.lv{color:var(--acc);font-weight:600}.lv.done{color:var(--mut)}
+.lvchip{display:inline-flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--acc);background:var(--accd);border:1px solid rgba(61,255,143,.3);padding:2px 8px;border-radius:99px;animation:pulse 2s infinite}
 /* ticker */
 .ticker{position:relative;overflow:hidden;margin:-2px -14px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .tk-in{display:flex;width:max-content;animation:tick 70s linear infinite}
@@ -320,12 +323,44 @@ const teamVal=()=>Object.entries(G.team).reduce((a,[t,h])=>a+h.sh*bid(t),0);
 const psVal=()=>G.ps.reduce((a,p)=>a+p.cost,0);
 const total=()=>G.cash+teamVal()+psVal();
 
+
+/* ---------- live scoring during games (provisional until the Tuesday settle) ---------- */
+const ESPN='https://site.api.espn.com/apis/site/v2/sports/football/nfl/',TFIX={WSH:'WAS',LAR:'LA'};
+let LIVE={on:false,pts:{},games:{},at:0,err:''},liveT=null;
+const nrm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(jr|sr|ii|iii|iv|v)\b/g,'').replace(/[^a-z]/g,'');
+const liveOK=()=>G&&G.live&&waiting();
+const pKey=(n,t)=>nrm(n)+'|'+t;
+function lp(p){const g=LIVE.games[p.t];if(!g||g.st==='pre')return null;const v=LIVE.pts[pKey(p.n,p.t)];return v==null?0:v}
+const psLive=()=>G.ps.reduce((a,p)=>{if(p.w!==nextWeek())return a+p.cost;const x=lp(p);return a+(x==null?p.cost:p.sh*x)},0);
+const liveTotal=()=>liveOK()&&LIVE.on?G.cash+teamVal()+psLive():total();
+function ppr(cats){let f=0;const g=(c,l)=>{const x=cats[c];if(!x)return 0;const i=x.labels.indexOf(l);return i<0?0:(parseFloat(String(x.stats[i]).split('/')[0])||0)};
+  f+=g('passing','YDS')*.04+g('passing','TD')*4-g('passing','INT')*2;f+=g('rushing','YDS')*.1+g('rushing','TD')*6;f+=g('receiving','REC')+g('receiving','YDS')*.1+g('receiving','TD')*6;f-=g('fumbles','LOST')*2;
+  f+=(g('kickReturns','TD')+g('puntReturns','TD'))*6;return Math.round(f*10)/10}
+async function pollLive(){clearTimeout(liveT);if(!liveOK()){LIVE.on=false;return}
+  let next=300000;
+  try{const w=G.k+1,sb=await (await fetch(`${ESPN}scoreboard?seasontype=2&week=${w}&dates=${G.s}`)).json();
+    const games={},evs=[];
+    for(const ev of sb.events||[]){const c=ev.competitions?.[0];if(!c)continue;const st=c.status?.type?.state||ev.status?.type?.state||'pre',clock=c.status?.type?.shortDetail||'';
+      const cs=c.competitors||[];for(const t of cs){const o=cs.find(x=>x!==t),ab=TFIX[t.team?.abbreviation]||t.team?.abbreviation;games[ab]={st,clock,sc:+t.score||0,osc:+o?.score||0,op:TFIX[o?.team?.abbreviation]||o?.team?.abbreviation,h:t.homeAway==='home',id:ev.id}}
+      if(st!=='pre')evs.push(ev.id);if(st==='in')next=60000}
+    const pts={};
+    await Promise.all(evs.map(async id=>{try{const s=await (await fetch(`${ESPN}summary?event=${id}`)).json();
+      for(const tm of s.boxscore?.players||[]){const ab=TFIX[tm.team?.abbreviation]||tm.team?.abbreviation,per={};
+        for(const cat of tm.statistics||[])for(const a of cat.athletes||[]){const k=pKey(a.athlete?.displayName||'',ab);(per[k]??={})[cat.name]={labels:cat.labels||[],stats:a.stats||[]}}
+        for(const k in per)pts[k]=ppr(per[k])}
+      const wp=s.winprobability?.at(-1)?.homeWinPercentage;if(wp!=null)for(const ab in games)if(games[ab].id===id)games[ab].wp=games[ab].h?wp:1-wp}catch(e){}}));
+    LIVE={on:evs.length>0,pts,games,at:Date.now(),err:''}}
+  catch(e){LIVE.err='Live scores are unavailable right now.';}
+  QUIET=true;try{render()}finally{QUIET=false}pushBoard();
+  liveT=setTimeout(()=>{document.hidden?document.addEventListener('visibilitychange',()=>pollLive(),{once:true}):pollLive()},next)}
+function liveBadge(t){const g=LIVE.games[t];if(!g||!liveOK())return '';if(g.st==='in')return `<span class="lv">● ${g.sc}–${g.osc} ${esc(g.clock)}</span>`;if(g.st==='post')return `<span class="lv done">${g.sc>g.osc?'W':g.sc<g.osc?'L':'T'} ${g.sc}–${g.osc} final</span>`;return ''}
+
 /* ---------- render shell ---------- */
 let VIEW='home';
 function render(){
-  const tv=total(),ch=tv/1000-1;
+  const tv=liveTotal(),ch=tv/1000-1,isLv=liveOK()&&LIVE.on;
   tween($('#tv'),tv);$('#tc').innerHTML=`<span class="chg ${ch>=0?'up':'dn'}">${ch>=0?'▲':'▼'} ${pc(ch)}</span>`;
-  $('#tsub').textContent=`${fm(G.cash)} cash · ${fm(teamVal())} team stock · ${fm(psVal())} player shares`;
+  $('#tsub').innerHTML=`${isLv?'<span class="lvchip">● LIVE · provisional</span> ':''}${fm(G.cash)} cash · ${fm(teamVal())} team stock · ${fm(isLv?psLive():psVal())} player shares`;
   $('#wk').textContent=G.live?`${G.s} live · Week ${G.k+1}`:`${G.s} · ${stepName(G.k)}`;$('#who').textContent=G.name;
   for(const v of ['home','teams','players','port','lead'])$('#v-'+v).hidden=v!==VIEW;
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));
@@ -342,7 +377,7 @@ function rHome(){
   const hold=Object.keys(G.team).length;
   const tip=!hold&&!G.ps.length&&(G.k===0||G.live&&G.vals.length<2)?`<div class="card"><h3>Get started</h3><p>Buy a team you believe in on the <b>Teams</b> tab, and a few players for Week ${nextWeek()||''} on the <b>Players</b> tab. ${G.live?'Results come in from the real games after Monday night.':'Then come back and press Play.'}</p><div class="split"><button class="btn" data-go="teams">Browse teams</button><button class="btn ghost" data-go="players">Browse players</button></div></div>`:'';
   const tvv=total(),parts=[['Cash',G.cash,'#8b9690'],['Team stock',teamVal(),'#3dff8f'],['Player shares',psVal(),'#5ab4ff']];
-  el.innerHTML=`${ticker()}<div class="dash"><div>${installCard()}${tip}
+  el.innerHTML=`${ticker()}<div class="dash"><div>${installCard()}${liveCard()}${tip}
   <div class="card">${waiting()?`<h3>Week ${G.k+1} is live</h3><p>Pick your players and teams before their games kick off; each one locks at kickoff. Results come in after Monday night's game, usually by Tuesday morning. Come back then to see how you did.</p><p class="note">${nextKick()}</p>`:pl?`<button class="btn play" id="playBtn">${esc(pl)} ▶</button><p class="note" style="margin:10px 0 0;text-align:center">${pend.length?`${pend.length} player share${pend.length>1?'s':''} ride on ${esc(steps()[G.k+1].lab)}. `:''}${hold?`Your ${hold} team stock${hold>1?'s':''} will reprice.`:'Your team stocks reprice after every game.'}</p>`:`<h3>Season over</h3><p>You finished with <b>${fm(total())}</b>, ${pc(total()/1000-1)} on your $1,000.</p><button class="btn" id="shareBtn">Copy my score for the group chat</button><p></p><button class="btn ghost" id="againBtn">Play another season</button>`}</div>
   <div class="card"><h3>Your season</h3><div class="fig big" id="hChart"></div></div></div><div>
   <div class="card"><h3>Your mix</h3><div class="mix">${parts.map(([n,v,c])=>`<i style="background:${c}" data-w="${(v/tvv*100).toFixed(2)}"></i>`).join('')}</div><div class="legend">${parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} <b>${fm(v,0)}</b></span>`).join('')}</div></div>
@@ -359,10 +394,15 @@ const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.sta
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;if(VIEW==='home'&&G)render()});
 function installCard(){if(STANDALONE||localStorage.getItem('gs-ins')==='x')return '';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   return `<div class="card" id="insCard" style="border-color:rgba(61,255,143,.35)"><div style="display:flex;gap:12px;align-items:center"><img src="icon-192.png" alt="" width="44" height="44" style="border-radius:11px;flex:none"><div style="flex:1"><b>Put GridStock on your home screen</b><div class="note">${DEFER?'Opens full screen like a real app.':ios?'In Safari, tap the Share button <b style="color:var(--ink)">⬆︎</b>, then <b style="color:var(--ink)">Add to Home Screen</b>.':'In Chrome, tap the <b style="color:var(--ink)">⋮</b> menu, then <b style="color:var(--ink)">Add to Home screen</b> (or Install app).'}</div></div><button class="x" id="insX" aria-label="Dismiss" style="background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;width:36px;height:36px">×</button></div>${DEFER?'<button class="btn" id="insGo" style="margin-top:12px">Install app</button>':''}</div>`}
+function liveCard(){if(!liveOK()||!LIVE.on)return LIVE.err&&liveOK()?`<div class="card note">${esc(LIVE.err)}</div>`:'';const mine=[...new Set([...Object.keys(G.team),...G.ps.filter(p=>p.w===nextWeek()).map(p=>p.t)])].filter(t=>LIVE.games[t]&&LIVE.games[t].st!=='pre');
+  const ps=G.ps.filter(p=>p.w===nextWeek()&&lp(p)!=null).map(p=>({p,x:lp(p)})).sort((a,b)=>b.x-a.x);
+  return `<div class="card" style="border-color:rgba(61,255,143,.35)"><h3>Live now <span class="lvchip">provisional</span></h3>${ps.length?`<div class="feed">${ps.map(({p,x})=>{const v=p.sh*x;return `<div class="r"><span>${esc(p.n)} · ${x.toFixed(1)} pts</span><span class="${cls(v-p.cost)}">${fm(v)}</span></div>`}).join('')}</div>`:''}
+  ${mine.length?`<div class="chips" style="margin-top:8px">${mine.map(t=>{const g=LIVE.games[t];return `<button data-team="${t}">${t} ${g.sc}–${g.osc} ${esc(g.op||'')} · ${esc(g.st==='post'?'Final':g.clock)}</button>`}).join('')}</div>`:''}
+  <p class="note" style="margin:6px 0 0">Updates about every minute during games. Official payouts settle Tuesday after Monday night.${LIVE.at?` Last update ${new Date(LIVE.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}.`:''}</p></div>`}
 function ticker(){const ch=t=>G.k?fair(t)/Math.max(.05,fair(t,G.k-1))-1:0;const it=[...TEAMS].sort((a,b)=>fair(b)-fair(a)).map(t=>{const c=ch(t);return `<button class="tk" data-team="${t}">${t} <em>${fm(ask(t))}</em> <span class="${cls(c)}">${c>0?'▲':c<0?'▼':''} ${G.k?pc(c):'—'}</span></button>`}).join('');return `<div class="ticker" aria-label="Team prices"><div class="tk-in">${it}${it}</div></div>`}
 function badge(t){const c=DIVC[divOf(t)]||'#444';return `<span class="badge" style="background:linear-gradient(140deg,${c},color-mix(in srgb,${c} 45%,#000))">${esc(t)}</span>`}
 function teamRow(t){const p=ask(t),pv=G.k?fair(t,G.k-1):fair(t),ch=pv>.05?fair(t)/pv-1:0,h=G.team[t];
-  return `<button class="it ${FLASH[t]>0?'fl-up':FLASH[t]<0?'fl-dn':''}" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t]||t)}</span><span class="sub">${record(t)} · Super Bowl ${chance(steps()[G.k].c.sb[TI(t)])}${h?` · you own ${h.sh.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(p)}</b><span class="${tLocked(t)?'mut':cls(ch)}">${tLocked(t)?'playing':G.k?pc(ch):'&nbsp;'}</span></span></button>`}
+  return `<button class="it ${FLASH[t]>0?'fl-up':FLASH[t]<0?'fl-dn':''}" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t]||t)}</span><span class="sub">${liveBadge(t)||`${record(t)} · Super Bowl ${chance(steps()[G.k].c.sb[TI(t)])}`}${h?` · you own ${h.sh.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(p)}</b><span class="${tLocked(t)?'mut':cls(ch)}">${tLocked(t)?'playing':G.k?pc(ch):'&nbsp;'}</span></span></button>`}
 const chance=x=>x>=.995?'99%':x>0&&x<.005?'<1%':Math.round(x*100)+'%';
 let TF='price';
 function rTeams(){
@@ -389,16 +429,16 @@ function rPlayers(){
   $('#pf').onclick=e=>{if(e.target.dataset.f){PF=e.target.dataset.f;rPlayers()}}}
 const POSC={QB:'#b23a48',RB:'#1d6fb8',WR:'#0b7a4b',TE:'#a35d00'};
 function playerRow(r){const own=G.ps.filter(p=>p.id===r.id&&p.w===nextWeek()).reduce((a,p)=>a+p.sh,0);
-  return `<button class="it" data-player="${esc(r.id)}"><span class="badge" style="background:linear-gradient(140deg,${POSC[r.pos]},color-mix(in srgb,${POSC[r.pos]} 45%,#000))">${esc(r.pos)}</span><span><span class="nm">${esc(r.n)}</span><span class="sub">${esc(NAMES[r.t]||r.t)} · projected ${r.pr.toFixed(1)} pts${own?` · you own ${own.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(r.price)}</b><span class="mut">${started(nextWeek(),r.t)?'locked':'per share'}</span></span></button>`}
+  return `<button class="it" data-player="${esc(r.id)}"><span class="badge" style="background:linear-gradient(140deg,${POSC[r.pos]},color-mix(in srgb,${POSC[r.pos]} 45%,#000))">${esc(r.pos)}</span><span><span class="nm">${esc(r.n)}</span><span class="sub">${esc(NAMES[r.t]||r.t)} · projected ${r.pr.toFixed(1)} pts${own?` · you own ${own.toFixed(2)}`:''}</span></span><span class="px"><b>${fm(r.price)}</b><span class="mut">${started(nextWeek(),r.t)?(LIVE.on&&lp(r)!=null?`${lp(r).toFixed(1)} pts live`:'locked'):'per share'}</span></span></button>`}
 function resultCode(){const o={v:1,n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,[+x.sh.toFixed(4),+x.cost.toFixed(2)]])),ps:G.ps.map(p=>[p.n,p.w,+p.cost.toFixed(2)]),vals:G.vals.map(x=>+x.toFixed(2)),at:Date.now()};return 'GS1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 async function copyCode(){const c=resultCode();try{await navigator.clipboard.writeText(c);toast('Code copied. Text it to the organizer')}catch(e){openSheet(`<div class="hd"><h2 style="font-size:20px">Your results code</h2><button class="x" aria-label="Close">×</button></div><p class="note">Copy all of this and send it to the organizer.</p><textarea readonly style="width:100%;min-height:140px;font:13px monospace;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:10px">${esc(c)}</textarea>`)}}
 function rPort(){
   const el=$('#v-port'),hold=Object.entries(G.team),w=nextWeek();
   const tv=teamVal(),tc=hold.reduce((a,[t,h])=>a+h.cost,0);
   el.innerHTML=`<h2>Portfolio</h2>
-  <div class="split" style="margin-bottom:12px"><div class="stat"><span>Cash</span><b>${fm(G.cash)}</b></div><div class="stat"><span>Total return</span><b class="${cls(total()-1000)}">${pc(total()/1000-1)}</b></div></div>
+  <div class="split" style="margin-bottom:12px"><div class="stat"><span>Cash</span><b>${fm(G.cash)}</b></div><div class="stat"><span>Total return${liveOK()&&LIVE.on?' · live':''}</span><b class="${cls(liveTotal()-1000)}">${pc(liveTotal()/1000-1)}</b></div></div>
   <div class="card"><h3>Team stock</h3>${hold.length?`<div class="list">${hold.map(([t,h])=>{const v=h.sh*bid(t);return `<button class="it" data-team="${t}">${badge(t)}<span><span class="nm">${esc(NAMES[t])}</span><span class="sub">${h.sh.toFixed(2)} shares · paid ${fm(h.cost)}</span></span><span class="px"><b>${fm(v)}</b><span class="${cls(v-h.cost)}">${pc(v/h.cost-1)}</span></span></button>`}).join('')}</div><p class="note" style="margin-top:8px">Value shown at the sell price. Unrealized: <b class="${cls(tv-tc)}">${fm(tv-tc)}</b></p>`:'<p class="empty">No team stock yet.</p>'}</div>
-  <div class="card"><h3>Player shares${w?` for Week ${w}`:''}</h3>${G.ps.length?`<div class="list">${G.ps.map(p=>`<div class="it" style="cursor:default"><span class="badge" style="background:${POSC[p.pos]}">${esc(p.pos)}</span><span><span class="nm">${esc(p.n)}</span><span class="sub">${p.sh.toFixed(2)} shares at ${fm(p.price)} · projected ${p.pr.toFixed(1)}</span></span><span class="px"><b>${fm(p.cost)}</b><span class="mut">pays after the week</span></span></div>`).join('')}</div>`:'<p class="empty">No player shares this week.</p>'}</div>
+  <div class="card"><h3>Player shares${w?` for Week ${w}`:''}</h3>${G.ps.length?`<div class="list">${G.ps.map(p=>`<div class="it" style="cursor:default"><span class="badge" style="background:${POSC[p.pos]}">${esc(p.pos)}</span><span><span class="nm">${esc(p.n)}</span><span class="sub">${liveBadge(p.t)||`${p.sh.toFixed(2)} shares at ${fm(p.price)} · projected ${p.pr.toFixed(1)}`}</span></span>${(()=>{const x=p.w===nextWeek()?lp(p):null;if(x==null)return `<span class="px"><b>${fm(p.cost)}</b><span class="mut">pays after the week</span></span>`;const v=p.sh*x;return `<span class="px"><b class="${cls(v-p.cost)}">${fm(v)}</b><span class="${cls(v-p.cost)}">${x.toFixed(1)} pts · live</span></span>`})()}</div>`).join('')}</div>`:'<p class="empty">No player shares this week.</p>'}</div>
   <div class="card feed"><h3>History</h3>${G.hist.length?G.hist.slice(0,40).map(h=>`<div class="r"><span>${esc(h.t)}</span><span class="${h.v>0?'up':h.v<0?'dn':''}">${h.v>0?'+':''}${fm(h.v)}</span></div>`).join(''):'<p class="empty">Trades and payouts show up here.</p>'}</div>`}
 
 /* ---------- sheets ---------- */
@@ -460,7 +500,7 @@ async function share(){const txt=`I turned $1,000 into ${fm(total(),0)} (${pc(to
 
 /* ---------- leaderboard (shared db) + house view (owner only) ---------- */
 let BERR='',DB=null,ME=null,USER=null,OWNER=false,BOARD=[],BSTATE='loading',CANW=null,lastPush='',pushT=null;
-function snapshotDoc(){return {n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),at:Date.now()}}
+function snapshotDoc(){return {n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),lv:liveOK()&&LIVE.on?+liveTotal().toFixed(2):null,cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),at:Date.now()}}
 function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(error){BERR='save: '+error.message;if(VIEW==='lead')rLead()}if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
 async function initShared(){
   try{const C=window.GS_CONFIG||{};if(!window.supabase||!C.url||!C.key){BERR=!window.supabase?'library did not load':'missing config';BSTATE='off';if(VIEW==='lead')rLead();return}
@@ -481,12 +521,12 @@ function rLead(){
   const grp=r=>r.live?`${r.s} live`:`${r.s} replay`,mine=grp({s:G.s,live:G.live});
   const groups=[...new Set(BOARD.map(grp))];if(!groups.includes(mine))groups.unshift(mine);
   const sel=LB==='mine'||!groups.includes(LB)?mine:LB;
-  const rows=BOARD.filter(r=>grp(r)===sel).sort((a,b)=>b.tv-a.tv);
+  const V=r=>r.lv??r.tv,rows=BOARD.filter(r=>grp(r)===sel).sort((a,b)=>V(b)-V(a));
   const msg=BSTATE==='off'?'The leaderboard is offline right now. You can keep playing; your score will show up once it reconnects.':BSTATE==='loading'?'Loading the leaderboard…':BSTATE==='slow'?'The leaderboard is taking a while. Your game still works.':'';
   el.innerHTML=`<h2>Leaderboard</h2><p class="note">Everyone playing this link, ranked by total portfolio value. Updates live.</p>
   <div class="chips" id="lbg">${groups.map(g=>`<button data-g="${esc(g)}" class="${g===sel?'on':''}">${esc(g)}</button>`).join('')}</div>
   ${msg||BERR?`<div class="card note">${esc(msg)}${BERR?`<br><span style="opacity:.7">Details: ${esc(BERR)}</span>`:''}</div>`:''}
-  <div class="card list" style="padding:6px">${rows.length?rows.map((r,i)=>{const ret=r.tv/1000-1,top=Object.entries(r.team||{}).sort((a,b)=>b[1].sh-a[1].sh)[0];return `<button class="it" data-pl="${esc(r.id)}"><span class="badge" style="background:${i===0?'#d4a017':i===1?'#8e9aa6':i===2?'#b0703c':'var(--turf2)'}">${i+1}</span><span><span class="nm">${esc(r.n||'Player')}${r.id===ME?' (you)':''}</span><span class="sub">${top?'Biggest bet: '+esc(NAMES[top[0]]||top[0]):'No team stock'} · ${(r.ps||[]).length} player share${(r.ps||[]).length===1?'':'s'}</span></span><span class="px"><b>${fm(r.tv)}</b><span class="${cls(ret)}">${pc(ret)}</span></span></button>`}).join(''):'<p class="empty">No one on this board yet.</p>'}</div>
+  <div class="card list" style="padding:6px">${rows.length?rows.map((r,i)=>{const ret=V(r)/1000-1,top=Object.entries(r.team||{}).sort((a,b)=>b[1].sh-a[1].sh)[0];return `<button class="it" data-pl="${esc(r.id)}"><span class="badge" style="background:${i===0?'#d4a017':i===1?'#8e9aa6':i===2?'#b0703c':'var(--turf2)'}">${i+1}</span><span><span class="nm">${esc(r.n||'Player')}${r.id===ME?' (you)':''}</span><span class="sub">${top?'Biggest bet: '+esc(NAMES[top[0]]||top[0]):'No team stock'} · ${(r.ps||[]).length} player share${(r.ps||[]).length===1?'':'s'}</span></span><span class="px"><b>${fm(V(r))}</b><span class="${cls(ret)}">${r.lv!=null?'● live ':''}${pc(ret)}</span></span></button>`}).join(''):'<p class="empty">No one on this board yet.</p>'}</div>
   ${OWNER?houseHTML(rows,sel):''}`;
   $('#lbg').onclick=e=>{if(e.target.dataset.g){LB=e.target.dataset.g;rLead()}};
   el.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>playerCard(BOARD.find(r=>r.id===b.dataset.pl)));
@@ -512,7 +552,8 @@ function barList(){const rows=BOARD.filter(r=>(r.live?`${r.s} live`:`${r.s} repl
 /* ---------- chart ---------- */
 const RO=new ResizeObserver(es=>{for(const e of es)e.target._d?.()});
 let GID=0;
-function lineChart(el,v,labs){const id='lg'+(++GID);let first=true;el._d=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W||!v.length)return;const m={l:6,r:10,t:18,b:16};let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<1e-6){lo-=1;hi+=1}const pad=(hi-lo)*.14;lo-=pad;hi+=pad;
+let QUIET=false;
+function lineChart(el,v,labs){const id='lg'+(++GID);let first=!QUIET;el._d=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W||!v.length)return;const m={l:6,r:10,t:18,b:16};let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<1e-6){lo-=1;hi+=1}const pad=(hi-lo)*.14;lo-=pad;hi+=pad;
   const X=i=>m.l+(v.length<2?(W-m.l-m.r)/2:i*(W-m.l-m.r)/(v.length-1)),Y=x=>m.t+(hi-x)*(H-m.t-m.b)/(hi-lo);const up=v.at(-1)>=v[0],c=up?'#3dff8f':'#ff4d6d';
   const P=v.map((x,i)=>[X(i),Y(x)]);let d='M'+P[0][0].toFixed(1)+' '+P[0][1].toFixed(1);for(let i=1;i<P.length;i++){const [x0,y0]=P[i-1],[x1,y1]=P[i],mx=(x0+x1)/2;d+=`C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`}
   const grid=[0,1,2,3].map(k=>{const y=m.t+k*(H-m.t-m.b)/3;return `<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.05)"/>`}).join('');
@@ -531,14 +572,14 @@ async function start(){
   const seas=Object.keys(ST.seasons).filter(s=>ST.seasons[s].done).sort().reverse(),live=Object.keys(ST.seasons).find(s=>!ST.seasons[s].done);
   $('#oSeason').innerHTML=(live?`<option value="${live}">${live} live season: Week ${ST.seasons[live].steps.length} is on now</option>`:'')+seas.map(s=>`<option value="${s}">${s} season replay (play it week by week now)</option>`).join('');
   try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&ST.seasons[j.s]&&typeof j.cash==='number'){G=j;G.fees??=0;fitMult(G.s)}}catch(e){}
-  $('#oGo').onclick=()=>{newGame($('#oName').value.trim().slice(0,20),$('#oSeason').value);VIEW='home';showApp();toast('You have $1,000. Go build a portfolio!')};
+  $('#oGo').onclick=()=>{newGame($('#oName').value.trim().slice(0,20),$('#oSeason').value);VIEW='home';showApp();pollLive();toast('You have $1,000. Go build a portfolio!')};
   $('#tabs').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;VIEW=b.dataset.v;render();window.scrollTo({top:0})};
   document.body.addEventListener('click',e=>{const t=e.target.closest('[data-team]');if(t&&!t.closest('.sheet')){teamSheet(t.dataset.team);return}const p=e.target.closest('[data-player]');if(p){playerSheet(p.dataset.player);return}const g=e.target.closest('[data-go]');if(g){VIEW=g.dataset.go;render()}});
   $('#restart').onclick=()=>openSheet(`<div class="hd"><h2 style="font-size:20px">Start a new game?</h2><button class="x" aria-label="Close">×</button></div><p>Your current portfolio will be cleared.</p><div class="split"><button class="btn ghost" id="no">Keep playing</button><button class="btn red" id="yes">New game</button></div>`,s=>{s.querySelector('#no').onclick=closeSheet;s.querySelector('#yes').onclick=()=>{closeSheet();showOnb()}});
   document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height),sp=document.createElement('span');sp.className='rp';sp.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.appendChild(sp);setTimeout(()=>sp.remove(),650)});
   document.addEventListener('pointermove',e=>{const c=e.target.closest?.('.card');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
-  G?showApp():showOnb();initShared()}
+  G?showApp():showOnb();initShared();pollLive()}
 start();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
