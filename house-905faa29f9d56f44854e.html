@@ -451,7 +451,7 @@ function run(){if(!D)return;const p=P(),sv=$('#seas').value,ss=(sv==='all'?Objec
   $('#sweepCard').hidden=MKT!=='players';if(MKT==='players')sweep(p)}
 
 /* ---------- simulator ---------- */
-let simReady=false,SIMSK='pair',SIMMKT='players',SIMLEN='season',SIMMODE='many',SIMJOB=0;
+const SRISK={steady:{k:2,cap:5,f:1},bold:{k:3,cap:10,f:1.12/1.08},wild:{k:4,cap:20,f:1.15/1.08}};let SIMRISK='steady',simReady=false,SIMSK='pair',SIMMKT='players',SIMLEN='season',SIMMODE='many',SIMJOB=0;
 const SSL={
   friends:['People playing',10,20000,10,30,v=>v.toLocaleString(),'How many people use the app'],
   bets:['Bets per person per week',1,10,1,3,v=>v,'Trades each person makes a week'],
@@ -473,6 +473,7 @@ function initSim(){simReady=true;const el=$('#t-sim');
   <div class="lab"><div class="card ctl">
     <div class="seg2" id="smkt"><button data-m="players" class="on">Player shares</button><button data-m="teams">Team stock</button><button data-m="stacks">Stacks</button></div>
     <div class="seg2" id="skind" hidden><button data-s="pair" class="on">Pairs</button><button data-s="triple">Triples</button><button data-s="roster">Full roster</button></div>
+    <div class="seg2" id="srisk" hidden><button data-r="steady" class="on">Steady</button><button data-r="bold">Bold</button><button data-r="wild">Wild</button></div>
     <div class="seg2" id="smode"><button data-x="one">One run (watch it)</button><button data-x="many" class="on">Many runs</button></div>
     <div class="seg2" id="slen"><button data-l="week">One week</button><button data-l="season" class="on">Full season</button></div>
     ${SGROUPS.map(([g,ks])=>`<div class="grp">${g}</div>`+ks.map(k=>{const [l,mn,mx,st,dv,f,hint]=SSL[k];return `<div class="sl"><div class="t"><label for="q_${k}">${l}</label><output id="w_${k}">${f(dv)}</output></div><input type="range" id="q_${k}" min="${mn}" max="${mx}" step="${st}" value="${dv}" style="--p:${(dv-mn)/(mx-mn)*100}%"><small>${hint}</small></div>`}).join('')).join('')}
@@ -480,8 +481,9 @@ function initSim(){simReady=true;const el=$('#t-sim');
   </div>
   <div id="sout"><div class="card"><p class="note">Pick settings and tap Run simulation.</p></div></div></div>`;
   for(const k in SSL){const i=$('#q_'+k);i.oninput=()=>{$('#w_'+k).textContent=SSL[k][5](+i.value);i.style.setProperty('--p',(i.value-i.min)/(i.max-i.min)*100+'%')}}
-  $('#smkt').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;$$('#smkt button').forEach(x=>x.classList.toggle('on',x===b));SIMMKT=b.dataset.m;$('#skind').hidden=SIMMKT!=='stacks'};
-  $('#skind').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;$$('#skind button').forEach(x=>x.classList.toggle('on',x===b));SIMSK=b.dataset.s};
+  $('#smkt').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;$$('#smkt button').forEach(x=>x.classList.toggle('on',x===b));SIMMKT=b.dataset.m;$('#skind').hidden=SIMMKT!=='stacks';$('#srisk').hidden=SIMMKT!=='stacks'||SIMSK!=='roster'};
+  $('#skind').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;$$('#skind button').forEach(x=>x.classList.toggle('on',x===b));SIMSK=b.dataset.s;$('#srisk').hidden=SIMSK!=='roster'};
+  $('#srisk').onclick=e=>{const b=e.target.closest('button[data-r]');if(!b)return;$$('#srisk button').forEach(x=>x.classList.toggle('on',x===b));SIMRISK=b.dataset.r};
   $('#slen').onclick=e=>{const b=e.target.closest('button[data-l]');if(!b)return;$$('#slen button').forEach(x=>x.classList.toggle('on',x===b));SIMLEN=b.dataset.l};
   $('#smode').onclick=e=>{const b=e.target.closest('button[data-x]');if(!b)return;$$('#smode button').forEach(x=>x.classList.toggle('on',x===b));SIMMODE=b.dataset.x;$('#q_sims').closest('.sl').hidden=SIMMODE==='one'};
   $('#srun').onclick=runSim;runSim()}
@@ -526,7 +528,7 @@ function simStackWeek(A,p,r,FP,sharpN){const n=A.length,N=p.friends*p.bets,z=A.m
   const pk=(T,g,used)=>{const t=T[g];if(!t.idx.length)return -1;for(let k=0;k<30;k++){const i=t.idx[pick(t.c,r)];if(!used.has(i))return i}return -1};
   const PRICE=A.map(a=>a.fl*(1+p.mk+(a.low?p.low:0))),SL=['QB','RB','RB','WR','WR','TE','FLEX'];
   for(let b=0;b<N;b++){const f=b%p.friends,T=f<sharpN?TS:TN,used=new Set(),stake=p.stake*Math.exp(.6*gauss(r)-.18);hand+=stake;let m;
-    if(SIMSK==='roster'){let pts=0,pr=0;for(const g of SL){const i=pk(T,g,used);if(i<0)continue;used.add(i);pts+=A[i].act;pr+=PRICE[i]}m=pr?Math.min(5,(pts/pr)**2):1}
+    if(SIMSK==='roster'){let pts=0,pr=0;for(const g of SL){const i=pk(T,g,used);if(i<0)continue;used.add(i);pts+=A[i].act;pr+=PRICE[i]}{const Q=SRISK[SIMRISK];m=pr?Math.min(Q.cap,(pts/(pr*Q.f))**Q.k):1}}
     else{m=1;for(let k=0;k<(SIMSK==='pair'?2:3);k++){const i=pk(T,'ALL',used);if(i<0)break;used.add(i);m*=A[i].act/PRICE[i]}m=Math.min(25,m)}
     const pay=stake*m;FP[f]+=pay-stake;house+=stake-pay}
   return {house,hand}}
@@ -546,7 +548,7 @@ function runSim(){if(!D)return;const job=++SIMJOB,p={};for(const k in SSL)p[k]=+
     $('#sprog').style.width=(i/p.sims*100)+'%';if(i<p.sims)setTimeout(step,0);else showSim(p,H,E,FR,TOP,UP,paths)};step()}
 function showSim(p,H,E,FR,TOP,UP,paths){const hs=[...H].sort((a,b)=>a-b),n=hs.length,mean=a=>a.reduce((x,y)=>x+y,0)/a.length,loss=hs.filter(x=>x<0).length/n;
   const lo=hs[0],hi=hs.at(-1),B=30,w=(hi-lo)/B||1,bins=new Array(B).fill(0);for(const x of hs)bins[Math.min(B-1,Math.floor((x-lo)/w))]++;const mx=Math.max(...bins);
-  const lab=SIMLEN==='week'?'week':'season',who=SIMMKT==='teams'?'Team stock':SIMMKT==='stacks'?({pair:'Pairs',triple:'Triple stacks',roster:'Full rosters'})[SIMSK]:'Player shares';
+  const lab=SIMLEN==='week'?'week':'season',who=SIMMKT==='teams'?'Team stock':SIMMKT==='stacks'?({pair:'Pairs',triple:'Triple stacks',roster:'Full rosters ('+SIMRISK+')'})[SIMSK]:'Player shares';
   $('#sout').innerHTML=`<div class="kpis">
     <div class="kpi"><span>Average house profit per ${lab}</span><b class="${cls(mean(H))}">${fm(mean(H))}</b><span>${pc(mean(E))} of money bet</span></div>
     <div class="kpi"><span>Chance the house loses</span><b class="${loss>.2?'dn':loss>.05?'':'up'}">${(loss*100).toFixed(1)}%</b><span>of ${n.toLocaleString()} ${lab}s</span></div>

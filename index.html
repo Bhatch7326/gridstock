@@ -604,9 +604,11 @@ const STK={pair:{name:'Pair',legs:2,cap:25,slots:['P1','P2']},triple:{name:'Trip
 const SLOTPOS={QB:['QB'],RB1:['RB'],RB2:['RB'],WR1:['WR'],WR2:['WR'],TE:['TE'],FLEX:['RB','WR','TE'],P1:['QB','RB','WR','TE'],P2:['QB','RB','WR','TE'],P3:['QB','RB','WR','TE']};
 const FORM={WR1:[15,17],TE:[62,20],WR2:[85,17],QB:[50,46],RB1:[27,67],RB2:[73,67],FLEX:[50,88]};
 const SLOTLAB={RB1:'RB',RB2:'RB',WR1:'WR',WR2:'WR',P1:'Player 1',P2:'Player 2',P3:'Player 3'};
-let SK={k:'pair',stake:25,legs:{},sel:null,q:'',pos:'All'};
+let SK={k:'pair',stake:25,legs:{},sel:null,q:'',pos:'All',risk:'steady'};
+// full-roster risk levels: payout = (points / (price x f))^k, capped. Bolder levels carry a bigger built-in fee so the house still wins.
+const RISK={steady:{name:'Steady',k:2,cap:5,f:1,fee:.1},bold:{name:'Bold',k:3,cap:10,f:1.12/1.08,fee:.18},wild:{name:'Wild',k:4,cap:20,f:1.15/1.08,fee:.23}};
 // payout: pairs/triples multiply each player's points/price; full roster pays (total points / total price) squared
-function stMult(x,pts){const L=x.legs;if(x.k==='roster'){let a=0,b=0;L.forEach((l,i)=>{if(pts[i]!=null){a+=pts[i];b+=l.price}});return b?Math.min(STK.roster.cap,(a/b)**2):1}
+function stMult(x,pts){const L=x.legs;if(x.k==='roster'){const R=RISK[x.r||'steady'];let a=0,b=0;L.forEach((l,i)=>{if(pts[i]!=null){a+=pts[i];b+=l.price}});return b?Math.min(R.cap,(a/(b*R.f))**R.k):1}
   return Math.min(STK[x.k].cap,L.reduce((m,l,i)=>m*(pts[i]==null?1:pts[i]/l.price),1))}
 const stPay=(x,pts)=>x.stake*stMult(x,pts);
 function stLive(x){const pts=x.legs.map(l=>{const v=lp(l);return v==null?l.price:v});return stPay(x,pts)}
@@ -615,20 +617,21 @@ const skPlayer=id=>weekPlayers().find(r=>r.id===id);
 const eproj=r=>EP[pKey(r.n,r.t)]??r.pr;
 function skOdds(L){if(!L.length)return null;const R=rng(L.map(l=>l.id).join('').length*7919+L.length);const N=3000;let win=0,big=[];
   for(let i=0;i<N;i++){const pts=L.map(l=>{const q={...l,pr:Math.max(1,eproj(l))},{RT,B}=MULT,b=B.findIndex((v,j)=>q.pr>=v&&q.pr<B[j+1]),A=RT?.[q.pos]?.[b];return A&&A.length?q.pr*A[Math.floor(R()*A.length)]:q.pr});
-    const m=stMult({k:SK.k,legs:L},pts);if(m>1)win++;big.push(m)}big.sort((a,b)=>a-b);return {win:win/N,big:big[Math.floor(N*.95)]}}
+    const m=stMult({k:SK.k,r:SK.risk,legs:L},pts);if(m>1)win++;big.push(m)}big.sort((a,b)=>a-b);return {win:win/N,big:big[Math.floor(N*.95)]}}
 function rStack(){const el=$('#v-stack'),w=nextWeek(),K=STK[SK.k];
   if(!w){el.innerHTML=`<h2>Stacks</h2><div class="card note">No player week is open right now. Stacks open with the next week of games.</div>`;return}
   for(const sl in SK.legs){const r=skPlayer(SK.legs[sl]);if(!r||started(w,r.t)||!K.slots.includes(sl))delete SK.legs[sl]}
-  const L=skLegs().map(skPlayer),full=L.length===K.legs,proj=L.map(r=>eproj(r)),pm=L.length?stMult({k:SK.k,legs:L},proj):null,od=full?skOdds(L):null;
+  const L=skLegs().map(skPlayer),full=L.length===K.legs,proj=L.map(r=>eproj(r)),pm=L.length?stMult({k:SK.k,r:SK.risk,legs:L},proj):null,od=full?skOdds(L):null;
   const maxStake=Math.min(G.cash,PLIM);if(SK.stake>maxStake)SK.stake=Math.max(0,Math.floor(maxStake));
   const slotHTML=sl=>{const id=SK.legs[sl],r=id&&skPlayer(id),pos=SLOTLAB[sl]||sl,xy=FORM[sl];
     return `<div class="slot ${r?'full':''} ${SK.sel===sl?'sel':''}" data-slot="${sl}" ${xy?`style="left:${xy[0]}%;top:${xy[1]}%"`:''} role="button" tabindex="0" aria-label="${esc(pos)} slot">
       <span class="ps">${esc(pos)}</span>${r?`<span class="pn">${esc(r.n.split(' ').slice(-1)[0])}</span><span class="pp">${fm(r.price)}<i> · ${eproj(r).toFixed(1)} proj</i></span><button class="rm" data-rm="${sl}" aria-label="Remove">×</button>`:`<span class="pp">${SK.sel===sl?'Pick below':'Tap or drag here'}</span>`}</div>`};
   const filt=SK.sel?SLOTPOS[SK.sel]:null,used=new Set(Object.values(SK.legs)),q=SK.q.toLowerCase();
   const list=weekPlayers().filter(r=>!used.has(r.id)&&(!filt||filt.includes(r.pos))&&(SK.pos==='All'||r.pos===SK.pos)&&(!q||r.n.toLowerCase().includes(q)||(NAMES[r.t]||r.t).toLowerCase().includes(q))).slice(0,60);
-  const rule=SK.k==='roster'?'Pays your stake times (your lineup\'s total points ÷ its total price) squared, up to 5x. Beat the price by 10% and you get 1.21x; miss by 10% and you get 0.81x.':'Pays your stake times each player\'s points ÷ his price, multiplied together, up to 25x. Two players at 1.2x each pay 1.44x.';
+  const ex=x=>Math.min(RISK[SK.risk].cap,(x/RISK[SK.risk].f)**RISK[SK.risk].k).toFixed(2)+'x',rule=SK.k==='roster'?`Your lineup's total points ÷ its total price decides the payout. ${RISK[SK.risk].name}: score 20% over pays ${ex(1.2)}, 50% over pays ${ex(1.5)}, 20% under pays ${ex(.8)}, up to ${RISK[SK.risk].cap}x.`:'Pays your stake times each player\'s points ÷ his price, multiplied together, up to 25x. Two players at 1.2x each pay 1.44x.';
   el.innerHTML=`<h2>Stacks</h2><p class="note" style="margin-bottom:12px">Put several players on one bet for Week ${w}. ${rule} A player who doesn't play counts as even.</p>
   <div class="stk-modes" id="skm">${Object.entries(STK).map(([k,x])=>`<button data-k="${k}" class="${SK.k===k?'on':''}"><b>${x.name}</b>${x.legs} players</button>`).join('')}</div>
+  ${SK.k==='roster'?`<div class="stk-modes" id="skr" style="margin-top:-4px">${Object.entries(RISK).map(([k,x])=>`<button data-r="${k}" class="${SK.risk===k?'on':''}"><b>${x.name}</b>up to ${x.cap}x</button>`).join('')}</div>`:''}
   <div class="stk-lay"><div>
     <div class="card stk-top"><div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap"><div><div class="note">Amount on this ${K.name.toLowerCase()}</div><span class="big">${fm(SK.stake,0)}</span></div>
       <div class="amts" id="skamt" style="margin:0">${[10,25,50,100].map(v=>`<button data-a="${v}" class="${SK.stake===v?'on':''}" ${v>maxStake?'disabled':''}>$${v}</button>`).join('')}</div></div>
@@ -643,6 +646,7 @@ function rStack(){const el=$('#v-stack'),w=nextWeek(),K=STK[SK.k];
     <p class="note" style="margin:6px 0">Tap a player to add him to the next open spot, or drag him onto a spot.</p>
     <div class="list stk-list">${list.map(r=>{const lk=started(w,r.t);return `<div class="it" data-sp="${esc(r.id)}" ${lk?'aria-disabled="true" style="opacity:.45"':''}><span class="grip" aria-hidden="true">⋮⋮</span><span class="badge" style="background:linear-gradient(140deg,${POSC[r.pos]},color-mix(in srgb,${POSC[r.pos]} 45%,#000))">${esc(r.pos)}</span><span><span class="nm">${esc(r.n)}</span><span class="sub">${esc(NAMES[r.t]||r.t)} · ${eproj(r).toFixed(1)} proj</span></span><span class="px"><b>${fm(r.price)}</b><span class="mut">${lk?'locked':'price'}</span></span></div>`}).join('')||'<p class="note" style="padding:10px">No players match.</p>'}</div></div></div></div>`;
   $('#skm').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;SK.k=b.dataset.k;SK.legs={};SK.sel=null;rStack()};
+  $('#skr')&&($('#skr').onclick=e=>{const b=e.target.closest('button[data-r]');if(!b)return;SK.risk=b.dataset.r;rStack()});
   $('#skamt').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;SK.stake=+b.dataset.a;rStack()};
   const qi=$('#skq');qi.oninput=()=>{SK.q=qi.value;clearTimeout(qi._t);qi._t=setTimeout(()=>{rStack();const n=$('#skq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
   $('#skpos')&&($('#skpos').onclick=e=>{const b=e.target.closest('button[data-p]');if(b){SK.pos=b.dataset.p;rStack()}});
@@ -664,10 +668,10 @@ function bindDrag(it){let sx,sy,drag=null,hot=null;const id=it.dataset.sp;
     addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',up);addEventListener('pointercancel',up)})}
 function placeStack(){const K=STK[SK.k],L=skLegs().map(skPlayer),w=nextWeek();if(L.length!==K.legs||L.some(r=>!r||started(w,r.t)))return;
   const v=Math.min(SK.stake,G.cash,PLIM);if(!(v>0))return;G.cash-=v;
-  (G.st??=[]).push({k:SK.k,w,stake:v,at:Date.now(),legs:L.map(r=>({id:r.id,n:r.n,t:r.t,pos:r.pos,price:+r.price.toFixed(2),pr:eproj(r)}))});
-  G.fees=(G.fees||0)+v*({pair:.13,triple:.2,roster:.1}[SK.k]);G.hist.unshift({t:`${K.name} placed for Week ${w}: ${L.map(r=>r.n.split(' ').slice(-1)[0]).join(', ')}`,v:-v});SK.legs={};SK.sel=null;save();toast(`${K.name} locked in for Week ${w}`);render()}
+  (G.st??=[]).push({k:SK.k,r:SK.k==='roster'?SK.risk:undefined,w,stake:v,at:Date.now(),legs:L.map(r=>({id:r.id,n:r.n,t:r.t,pos:r.pos,price:+r.price.toFixed(2),pr:eproj(r)}))});
+  G.fees=(G.fees||0)+v*(SK.k==='roster'?RISK[SK.risk].fee:{pair:.13,triple:.2}[SK.k]);G.hist.unshift({t:`${K.name} placed for Week ${w}: ${L.map(r=>r.n.split(' ').slice(-1)[0]).join(', ')}`,v:-v});SK.legs={};SK.sel=null;save();toast(`${K.name} locked in for Week ${w}`);render()}
 function stPortHTML(){const open=G.st||[],done=G.stc||[];if(!open.length&&!done.length)return '';const isLv=liveOK()&&LIVE.on;
-  const row=(x,settled)=>{const val=settled?x.pay:(isLv&&x.w===nextWeek()?stLive(x):x.stake),m=val/x.stake;return `<div class="it" style="cursor:default"><span class="badge" style="background:var(--turf2);font-size:10px">${x.k==='roster'?'7':x.legs.length}x</span><span><span class="nm">${STK[x.k].name} · Week ${x.w}</span><span class="sub">${x.legs.map((l,i)=>esc(l.n.split(' ').slice(-1)[0])+(settled&&x.pts?.[i]!=null?` ${x.pts[i].toFixed(1)}`:'')).join(' · ')}</span></span><span class="px"><b class="${cls(val-x.stake)}">${fm(val)}</b><span class="mut">${settled?'paid':isLv?'live':'staked'} · ${m.toFixed(2)}x</span></span></div>`};
+  const row=(x,settled)=>{const val=settled?x.pay:(isLv&&x.w===nextWeek()?stLive(x):x.stake),m=val/x.stake;return `<div class="it" style="cursor:default"><span class="badge" style="background:var(--turf2);font-size:10px">${x.k==='roster'?'7':x.legs.length}x</span><span><span class="nm">${STK[x.k].name}${x.r&&x.r!=='steady'?' ('+RISK[x.r].name+')':''} · Week ${x.w}</span><span class="sub">${x.legs.map((l,i)=>esc(l.n.split(' ').slice(-1)[0])+(settled&&x.pts?.[i]!=null?` ${x.pts[i].toFixed(1)}`:'')).join(' · ')}</span></span><span class="px"><b class="${cls(val-x.stake)}">${fm(val)}</b><span class="mut">${settled?'paid':isLv?'live':'staked'} · ${m.toFixed(2)}x</span></span></div>`};
   return `<div class="card"><h3>Stacks</h3><div class="list">${open.map(x=>row(x,false)).join('')}${done.slice(0,8).map(x=>row(x,true)).join('')}</div></div>`}
 
 function play(){
@@ -685,7 +689,7 @@ async function share(){const txt=`I turned $1,000 into ${fm(total(),0)} (${pc(to
 
 /* ---------- leaderboard (shared db) + house view (owner only) ---------- */
 let BERR='',DB=null,ME=null,USER=null,OWNER=false,BOARD=[],BSTATE='loading',CANW=null,lastPush='',pushT=null;
-function snapshotDoc(){return {pv:G.pv||1,n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),lv:liveOK()&&LIVE.on?+liveTotal().toFixed(2):null,cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({id:p.id,n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr,sd:isS(p)?'s':'l',px:+p.price.toFixed(2)})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),st:(G.st||[]).map(x=>({k:x.k,w:x.w,stake:+x.stake.toFixed(2),n:x.legs.map(l=>l.n)})),at:Date.now()}}
+function snapshotDoc(){return {pv:G.pv||1,n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),lv:liveOK()&&LIVE.on?+liveTotal().toFixed(2):null,cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({id:p.id,n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr,sd:isS(p)?'s':'l',px:+p.price.toFixed(2)})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),st:(G.st||[]).map(x=>({k:x.k,r:x.r,w:x.w,stake:+x.stake.toFixed(2),n:x.legs.map(l=>l.n)})),at:Date.now()}}
 function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(error){BERR='save: '+error.message;if(VIEW==='lead')rLead();setTimeout(pushBoard,20000)}if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
 async function initShared(){
   try{const C=window.GS_CONFIG||{};if(!window.supabase||!C.url||!C.key){BERR=!window.supabase?'library did not load':'missing config';BSTATE='off';if(VIEW==='lead')rLead();return}
