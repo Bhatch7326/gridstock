@@ -233,6 +233,10 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .kpi:hover{border-color:var(--line2);transform:translateY(-2px)}
 .kpi span{display:block;font-size:12px;color:var(--mut)}
 .kpi b{display:block;font:700 24px/1.15 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.simhist{display:flex;align-items:flex-end;gap:2px;height:170px;padding-top:6px}.simhist i{flex:1;border-radius:3px 3px 0 0;min-height:1px;background:var(--acc,#3dff8f);opacity:.85;position:relative}.simhist i.neg{background:#ff5c7a}.simhist i:hover{opacity:1;outline:1px solid #fff3}
+.simax{display:flex;justify-content:space-between;font-size:11px;opacity:.6;margin-top:4px}
+.seg2{display:flex;gap:6px;margin:6px 0}.seg2 button{flex:1;padding:9px;border-radius:10px;border:1px solid #ffffff1f;background:#ffffff08;color:inherit;font:inherit;font-size:13px}.seg2 button.on{background:#3dff8f;color:#04140a;border-color:#3dff8f;font-weight:600}
+.simbar{height:6px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:10px}.simbar i{display:block;height:100%;width:0;background:#3dff8f;transition:width .1s}
 .lab{display:grid;gap:14px}
 @media(min-width:980px){.lab{grid-template-columns:330px minmax(0,1fr);align-items:start}.ctl{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}}
 .sl{margin:0 0 12px}
@@ -270,10 +274,11 @@ tr.best td{background:rgba(61,255,143,.07)}
 </div>
 <div id="app" class="hwrap" hidden>
   <div class="htop"><div class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="#04130a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i>GridStock <span class="note" style="font-weight:500;margin-left:4px">House</span></div>
-    <div class="htabs" id="tabs"><button data-t="live" class="on">Live P/L</button><button data-t="lab">Model lab</button></div>
+    <div class="htabs" id="tabs"><button data-t="live" class="on">Live P/L</button><button data-t="lab">Model lab</button><button data-t="sim">Simulator</button></div>
     <a href="index.html" class="note" style="color:var(--mut)">Back to the app ›</a></div>
   <section id="t-live"></section>
   <section id="t-lab" hidden></section>
+  <section id="t-sim" hidden></section>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -312,7 +317,7 @@ async function boot(){
   const C=window.GS_CONFIG||{};$('#app').hidden=false;loadData();
   if(!window.supabase||!C.url){$('#t-live').innerHTML='<div class="card">Could not load the live data service. Reload to try again. The model lab still works.</div>';return}
   sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:false}});loadBoard()}
-$('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$('#t-live').hidden=b.dataset.t!=='live';$('#t-lab').hidden=b.dataset.t!=='lab';if(b.dataset.t==='lab'&&D&&!labReady)initLab();$('#t-'+b.dataset.t).classList.remove('enter');void $('#t-'+b.dataset.t).offsetWidth;$('#t-'+b.dataset.t).classList.add('enter')};
+$('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$('#t-live').hidden=b.dataset.t!=='live';$('#t-lab').hidden=b.dataset.t!=='lab';$('#t-sim').hidden=b.dataset.t!=='sim';if(b.dataset.t==='lab'&&D&&!labReady)initLab();if(b.dataset.t==='sim'&&D&&!simReady)initSim();$('#t-'+b.dataset.t).classList.remove('enter');void $('#t-'+b.dataset.t).offsetWidth;$('#t-'+b.dataset.t).classList.add('enter')};
 
 /* ---------- live P/L ---------- */
 let LBG='',OWNQ='',OWNS='in',OWNOPEN='';
@@ -365,7 +370,7 @@ async function loadData(){try{D=await (await fetch('data.json',{cache:'no-store'
   for(const p of D.players)for(const [w,pr,act] of p.w)if(act!=null&&pr>=5)((PW[p.s]??={})[w]??=[]).push({id:p.i,pos:p.p,pr,act});
   const tot=32*BASE+Object.keys(W8).reduce((a,k)=>a+W8[k]*CNT[k],0);if(Math.abs(tot-1176)>.01)for(const k in W8)W8[k]*=(1176-32*BASE)/(tot-32*BASE);
   for(const s in D.stock.seasons)for(const st of D.stock.seasons[s].steps)st.p=D.stock.teams.map((_,i)=>BASE+Object.keys(W8).reduce((a,k)=>a+W8[k]*st.c[k][i],0));
-  if(!$('#t-lab').hidden)initLab();if(BOARD.length)renderLive()}
+  if(!$('#t-lab').hidden)initLab();if(!$('#t-sim').hidden)initSim();if(BOARD.length)renderLive()}
 const BK=[0,8,12,16,20,99],bk=pr=>BK.findIndex((x,i)=>pr>=x&&pr<BK[i+1]);
 function fitMult(skip){const M={},L={};for(const s in PW){if(+s===skip)continue;for(const w in PW[s])for(const r of PW[s][w]){const k=r.pos+bk(r.pr);const c=(M[k]??=[0,0,0]);c[0]+=r.act;c[1]+=r.pr;c[2]++;(L[k]??=[]).push([r.pr,r.act])}}
   const lm={},sm={};for(const k in M){lm[k]=M[k][2]>30?M[k][0]/M[k][1]:1;const A=L[k];if(A.length<=30){sm[k]=.9;continue}let lo=.3,hi=2.5;for(let it=0;it<30;it++){const x=(lo+hi)/2;let v=0;for(const [pr,a] of A)v+=Math.min(a,2*x*pr)/(x*pr);if(v/A.length>1)lo=x;else hi=x}sm[k]=(lo+hi)/2}return {lm,sm}}
@@ -444,6 +449,78 @@ function run(){if(!D)return;const p=P(),sv=$('#seas').value,ss=(sv==='all'?Objec
   const sk=Object.keys(seas);
   $('#tbl').innerHTML=`<table><thead><tr><th>Model</th>${sk.map(s=>`<th class="r">${s}</th>`).join('')}<th class="r">Total</th><th class="r">Edge</th><th class="r">Worst season</th><th class="r">Losing weeks</th><th class="r">Worst week</th></tr></thead><tbody>${st.map(s=>`<tr class="${s===best?'best':''}"><td><i class="mchip" style="background:${COL[s.m]}"></i>${esc(MNAME[s.m])}</td>${sk.map(y=>`<td class="r ${cls(seas[y][s.m])}">${fm(seas[y][s.m])}</td>`).join('')}<td class="r ${cls(s.tot)}"><b>${fm(s.tot)}</b></td><td class="r">${pc(s.edge)}</td><td class="r ${cls(s.worstS)}">${fm(s.worstS)}</td><td class="r">${s.lossW}/${WK.length}</td><td class="r ${cls(s.worstW)}">${fm(s.worstW)}</td></tr>`).join('')}</tbody></table>`;
   $('#sweepCard').hidden=MKT!=='players';if(MKT==='players')sweep(p)}
+
+/* ---------- simulator ---------- */
+let simReady=false,SIMMKT='players',SIMLEN='season',SIMJOB=0;
+const SSL={
+  friends:['People playing',5,500,5,25,v=>v,'How many people use the app'],
+  bets:['Bets per person per week',1,10,1,3,v=>v,'Trades each person makes a week'],
+  stake:['Average bet',5,200,5,25,v=>'$'+v,'Bet sizes vary around this'],
+  hype:['Hype bias',0,2,.05,.6,v=>v.toFixed(2),'How much people pile onto stars'],
+  shortPct:['Bets that are shorts',0,.6,.01,.2,v=>Math.round(v*100)+'%','Players only'],
+  sharp:['Sharp people',0,.5,.01,.08,v=>Math.round(v*100)+'%','People with a real read on results'],
+  skill:['How sharp they are',0,2,.05,.5,v=>v.toFixed(2),'0 = no better than luck'],
+  mk:['Player markup',0,.2,.005,.05,v=>(v*100).toFixed(1)+'%','Live app: 5%'],
+  low:['Extra markup under 8 pts',0,.15,.005,.05,v=>(v*100).toFixed(1)+'%','Live app: 5%'],
+  smk:['Short markup',0,.2,.005,.08,v=>(v*100).toFixed(1)+'%','Live app: 8%'],
+  spread:['Team spread',0,.2,.005,.03,v=>(v*100).toFixed(1)+'%','Live app: 3%'],
+  cap:['Demand pricing cap',0,.3,.005,.04,v=>(v*100).toFixed(1)+'%','0 turns it off. Live app: 4%'],
+  sims:['Simulations',100,3000,100,500,v=>v.toLocaleString(),'More = smoother, slower'],
+};
+const SGROUPS=[['People',['friends','bets','stake','hype','shortPct','sharp','skill']],['House settings',['mk','low','smk','spread','cap']],['Run',['sims']]];
+function initSim(){simReady=true;const el=$('#t-sim');
+  el.innerHTML=`<h2>Simulator</h2><p class="note">Run the app forward many times with made-up crowds and see the range of outcomes for the house and the players. Results are drawn from real NFL weeks, priced with the live rules (prices learned only from other seasons).</p>
+  <div class="lab"><div class="card ctl">
+    <div class="seg2" id="smkt"><button data-m="players" class="on">Player shares</button><button data-m="teams">Team stock</button></div>
+    <div class="seg2" id="slen"><button data-l="week">One week</button><button data-l="season" class="on">Full season</button></div>
+    ${SGROUPS.map(([g,ks])=>`<div class="grp">${g}</div>`+ks.map(k=>{const [l,mn,mx,st,dv,f,hint]=SSL[k];return `<div class="sl"><div class="t"><label for="q_${k}">${l}</label><output id="w_${k}">${f(dv)}</output></div><input type="range" id="q_${k}" min="${mn}" max="${mx}" step="${st}" value="${dv}" style="--p:${(dv-mn)/(mx-mn)*100}%"><small>${hint}</small></div>`}).join('')).join('')}
+    <button class="btn" id="srun" style="width:100%;margin-top:8px">Run simulation</button><div class="simbar"><i id="sprog"></i></div>
+  </div>
+  <div id="sout"><div class="card"><p class="note">Pick settings and tap Run simulation.</p></div></div></div>`;
+  for(const k in SSL){const i=$('#q_'+k);i.oninput=()=>{$('#w_'+k).textContent=SSL[k][5](+i.value);i.style.setProperty('--p',(i.value-i.min)/(i.max-i.min)*100+'%')}}
+  $('#smkt').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;$$('#smkt button').forEach(x=>x.classList.toggle('on',x===b));SIMMKT=b.dataset.m};
+  $('#slen').onclick=e=>{const b=e.target.closest('button[data-l]');if(!b)return;$$('#slen button').forEach(x=>x.classList.toggle('on',x===b));SIMLEN=b.dataset.l};
+  $('#srun').onclick=runSim;runSim()}
+function simPool(){const keep=MKT;MKT=SIMMKT;const pool=[];try{for(const s of Object.keys(SIMMKT==='players'?PW:D.stock.seasons).sort().map(Number)){const F=SIMMKT==='players'?fitMult(s):null;const ws=weeksFor(s,F||{lm:{},sm:{}});if(ws.length)pool.push({s,ws})}}finally{MKT=keep}return pool}
+function simWeek(A,p,r,FP,sharpN){const n=A.length,teams=SIMMKT==='teams',sd=teams?60:7.8,h=p.spread/2,N=p.friends*p.bets,hb=Math.max(1,N*p.stake/n);
+  const z=A.map(a=>(a.act-a.pr)/sd),short=!teams&&p.shortPct>0,cN=cum(A.map(a=>1+p.hype*3*a.pop)),cS=cum(z.map(x=>Math.exp(p.skill*(short?Math.abs(x):x))));
+  const e=new Float64Array(n);let house=0,hand=0;
+  for(let b=0;b<N;b++){const f=b%p.friends,sh=f<sharpN,i=pick(sh?cS:cN,r),a=A[i];const side=teams?1:sh?(short&&z[i]<0?-1:1):(short&&r()<p.shortPct?-1:1);
+    const stake=p.stake*Math.exp(.6*gauss(r)-.18);hand+=stake;
+    const lowx=a.low?p.low:0,FL=teams?a.fl*(1+h):a.fl*(1+p.mk+lowx),FS=teams?a.fs*(1-h):a.fs*(1-p.smk-lowx);
+    const d=1+p.cap*Math.tanh(e[i]/hb),L=FL*d,S=FS*d;e[i]+=side*stake;
+    const pay=side>0?stake/L*a.act:stake/S*(2*S-Math.min(a.act,2*S));FP[f]+=pay-stake;house+=stake-pay}
+  return {house,hand}}
+function pctl(a,q){return a[Math.min(a.length-1,Math.max(0,Math.round(q*(a.length-1))))]}
+function runSim(){if(!D)return;const job=++SIMJOB,p={};for(const k in SSL)p[k]=+$('#q_'+k).value;
+  const pool=simPool();if(!pool.length){$('#sout').innerHTML='<div class="card"><p class="note">No completed weeks for this market yet.</p></div>';return}
+  const r=rng(Math.random()*1e9|0),sharpN=Math.round(p.friends*p.sharp),H=[],E=[],FR=[],TOP=[],UP=[],paths=[];let i=0;
+  const step=()=>{if(job!==SIMJOB)return;const end=Math.min(p.sims,i+50);
+    for(;i<end;i++){const FP=new Float64Array(p.friends);let house=0,hand=0,path=[];
+      let weeks;if(SIMLEN==='week'){const S=pool[Math.floor(r()*pool.length)];weeks=[S.ws[Math.floor(r()*S.ws.length)]]}
+      else if(SIMMKT==='teams'){weeks=pool[Math.floor(r()*pool.length)].ws}
+      else{weeks=[];for(let k=0;k<17;k++){const S=pool[Math.floor(r()*pool.length)];weeks.push(S.ws[Math.floor(r()*S.ws.length)])}}
+      for(const w of weeks){const o=simWeek(w.A,p,r,FP,sharpN);house+=o.house;hand+=o.hand;path.push(house)}
+      H.push(house);E.push(hand?house/hand:0);const fs=[...FP].sort((a,b)=>a-b);FR.push(fs[fs.length>>1]);TOP.push(fs.at(-1));UP.push(fs.filter(x=>x>0).length/fs.length);if(paths.length<40)paths.push(path)}
+    $('#sprog').style.width=(i/p.sims*100)+'%';if(i<p.sims)setTimeout(step,0);else showSim(p,H,E,FR,TOP,UP,paths)};step()}
+function showSim(p,H,E,FR,TOP,UP,paths){const hs=[...H].sort((a,b)=>a-b),n=hs.length,mean=a=>a.reduce((x,y)=>x+y,0)/a.length,loss=hs.filter(x=>x<0).length/n;
+  const lo=hs[0],hi=hs.at(-1),B=30,w=(hi-lo)/B||1,bins=new Array(B).fill(0);for(const x of hs)bins[Math.min(B-1,Math.floor((x-lo)/w))]++;const mx=Math.max(...bins);
+  const lab=SIMLEN==='week'?'week':'season',who=SIMMKT==='teams'?'Team stock':'Player shares';
+  $('#sout').innerHTML=`<div class="kpis">
+    <div class="kpi"><span>Average house profit per ${lab}</span><b class="${cls(mean(H))}">${fm(mean(H))}</b><span>${pc(mean(E))} of money bet</span></div>
+    <div class="kpi"><span>Chance the house loses</span><b class="${loss>.2?'dn':loss>.05?'':'up'}">${(loss*100).toFixed(1)}%</b><span>of ${n.toLocaleString()} ${lab}s</span></div>
+    <div class="kpi"><span>Bad ${lab} (1 in 20)</span><b class="${cls(pctl(hs,.05))}">${fm(pctl(hs,.05))}</b><span>worst seen ${fm(lo)}</span></div>
+    <div class="kpi"><span>Good ${lab} (1 in 20)</span><b class="${cls(pctl(hs,.95))}">${fm(pctl(hs,.95))}</b><span>best seen ${fm(hi)}</span></div></div>
+  <div class="card"><h3>House profit across all ${n.toLocaleString()} simulated ${lab}s</h3><p class="note">Each bar is how many runs ended in that range. Red bars are runs where the house lost money.</p>
+    <div class="simhist">${bins.map((c,j)=>{const x0=lo+j*w;return `<i class="${x0+w/2<0?'neg':''}" style="height:${c/mx*100}%" title="${fm(x0)} to ${fm(x0+w)}: ${c} runs"></i>`}).join('')}</div><div class="simax"><span>${fm(lo)}</span><span>middle ${fm(pctl(hs,.5))}</span><span>${fm(hi)}</span></div></div>
+  ${paths[0]?.length>1?`<div class="card"><h3>40 sample ${lab}s, week by week</h3><div class="fig lg" id="spaths"></div></div>`:''}
+  <div class="card"><h3>What happens to the people playing</h3><div class="kpis" style="margin:0">
+    <div class="kpi"><span>Typical person</span><b class="${cls(mean(FR))}">${fm(mean(FR))}</b><span>median result per ${lab}</span></div>
+    <div class="kpi"><span>People who finish up</span><b>${Math.round(mean(UP)*100)}%</b><span>average across runs</span></div>
+    <div class="kpi"><span>Luckiest person</span><b class="${cls(mean(TOP))}">${fm(mean(TOP))}</b><span>average top result</span></div></div>
+    <p class="note" style="margin-top:10px">${p.friends} people, ${p.bets} bets a week each at about $${p.stake}, ${Math.round(p.sharp*100)}% sharp. ${who}, ${SIMLEN==='week'?'one week':SIMMKT==='teams'?'a full real season':'17 weeks'} per run.${SIMMKT==='teams'?' Team bets are held to the end of the season.':''}</p></div>`;
+  if($('#spaths'))multiLine($('#spaths'),paths.map(v=>({c:v.at(-1)<0?'#ff5c7a88':'#3dff8f55',v,n:'',w:1.2})),paths[0].map((_,j)=>'W'+(j+1)))}
+
 function sweep(p){const ss=Object.keys(PW).sort().map(Number),xs=[];for(let m=0;m<=.15001;m+=.01)xs.push(+m.toFixed(2));const cols=['#3dff8f','#5ab4ff','#f0b44c','#ff7ab6','#b48cff'];const ser=[];
   const F={};for(const s of ss)F[s]=fitMult(s);
   for(const [si,s] of ss.entries()){const v=xs.map(m=>{let c=0,pay=0;for(const w in PW[s])for(const r of PW[s][w]){const k=r.pos+bk(r.pr),lowx=r.pr<8?p.low:0;const L=r.pr*(F[s].lm[k]??1)*(1+m+lowx);c++;pay+=r.act/L;if(p.short){const S=r.pr*(F[s].sm[k]??.9)*(1-m-lowx);c++;pay+=(2*S-Math.min(r.act,2*S))/S}}return 1-pay/c});ser.push({c:cols[si%5],v,n:String(s)})}
