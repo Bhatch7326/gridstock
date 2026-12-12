@@ -463,17 +463,18 @@ const SSL={
   mk:['Player markup',0,.2,.005,.08,v=>(v*100).toFixed(1)+'%','Live app: 8%'],
   low:['Extra markup under 8 pts',0,.15,.005,.05,v=>(v*100).toFixed(1)+'%','Live app: 5%'],
   smk:['Short markup',0,.2,.005,.10,v=>(v*100).toFixed(1)+'%','Live app: 10%'],
+  lmk:['Stack line markup',0,.2,.005,.08,v=>(v*100).toFixed(1)+'%','Added to a stack\'s number. Live app: 8%'],
   spread:['Team spread',0,.2,.005,.03,v=>(v*100).toFixed(1)+'%','Live app: 3%'],
   cap:['Demand pricing cap',0,.3,.005,.04,v=>(v*100).toFixed(1)+'%','0 turns it off. Live app: 4%'],
   sims:['Simulations',100,3000,100,500,v=>v.toLocaleString(),'More = smoother, slower'],
 };
-const SGROUPS=[['People',['friends','bets','stake','hype','shortPct','sharp','skill']],['House settings',['mk','low','smk','spread','cap']],['Run',['sims']]];
+const SGROUPS=[['People',['friends','bets','stake','hype','shortPct','sharp','skill']],['House settings',['mk','low','smk','lmk','spread','cap']],['Run',['sims']]];
 function initSim(){simReady=true;const el=$('#t-sim');
   el.innerHTML=`<h2>Simulator</h2><p class="note">Run the app forward many times with made-up crowds and see the range of outcomes for the house and the players. Results are drawn from real NFL weeks, priced with the live rules (prices learned only from other seasons).</p>
   <div class="lab"><div class="card ctl">
     <div class="seg2" id="smkt"><button data-m="players" class="on">Player shares</button><button data-m="teams">Team stock</button><button data-m="stacks">Stacks</button></div>
     <div class="seg2" id="skind" hidden><button data-s="pair" class="on">Pairs</button><button data-s="triple">Triples</button><button data-s="roster">Full roster</button></div>
-    <div class="seg2" id="srisk" hidden><button data-r="steady" class="on">Steady</button><button data-r="bold">Bold</button><button data-r="wild">Wild</button></div>
+    <div class="seg2" id="srisk" hidden style="display:none"><button data-r="steady" class="on">Steady</button><button data-r="bold">Bold</button><button data-r="wild">Wild</button></div>
     <div class="seg2" id="smode"><button data-x="one">One run (watch it)</button><button data-x="many" class="on">Many runs</button></div>
     <div class="seg2" id="slen"><button data-l="week">One week</button><button data-l="season" class="on">Full season</button></div>
     ${SGROUPS.map(([g,ks])=>`<div class="grp">${g}</div>`+ks.map(k=>{const [l,mn,mx,st,dv,f,hint]=SSL[k];return `<div class="sl"><div class="t"><label for="q_${k}">${l}</label><output id="w_${k}">${f(dv)}</output></div><input type="range" id="q_${k}" min="${mn}" max="${mx}" step="${st}" value="${dv}" style="--p:${(dv-mn)/(mx-mn)*100}%"><small>${hint}</small></div>`}).join('')).join('')}
@@ -518,7 +519,7 @@ function runOne(p,pool,job){const r=rng(Math.random()*1e9|0),sharpN=Math.round(p
       $('#o_lb').innerHTML=`<table><thead><tr><th>Rank</th><th>Person</th><th class="r">Result</th></tr></thead><tbody>${show.map(i=>`<tr><td>${idx.indexOf(i)+1}</td><td>Person ${i+1}${i<sharpN?' (sharp)':''}</td><td class="r ${cls(FP[i])}">${fm(FP[i])}</td></tr>`).join('')}</tbody></table><p class="note" style="margin-top:8px">Top 5 and bottom 5 of ${p.friends.toLocaleString()}. Run it again for a different season and crowd.</p>`}};
   tick()}
 
-// stacks in the simulator: pairs/triples pay stake x product(points/price) up to 25x; full roster pays stake x (total pts/total price)^2 up to 5x
+// stacks in the simulator: break even at the stack's number (fair value + 4%); pairs/triples 2x slope up to 4x, full roster 4x slope up to 10x
 const RSLOTS=[['QB'],['RB'],['RB'],['WR'],['WR'],['TE'],['RB','WR','TE']];
 function simStackWeek(A,p,r,FP,sharpN){const n=A.length,N=p.friends*p.bets,z=A.map(a=>(a.act-a.pr)/7.8);
   const wN=A.map(a=>1+p.hype*3*a.pop),wS=z.map(x=>Math.exp(p.skill*x));let house=0,hand=0;
@@ -528,8 +529,8 @@ function simStackWeek(A,p,r,FP,sharpN){const n=A.length,N=p.friends*p.bets,z=A.m
   const pk=(T,g,used)=>{const t=T[g];if(!t.idx.length)return -1;for(let k=0;k<30;k++){const i=t.idx[pick(t.c,r)];if(!used.has(i))return i}return -1};
   const PRICE=A.map(a=>a.fl*(1+p.mk+(a.low?p.low:0))),SL=['QB','RB','RB','WR','WR','TE','FLEX'];
   for(let b=0;b<N;b++){const f=b%p.friends,T=f<sharpN?TS:TN,used=new Set(),stake=p.stake*Math.exp(.6*gauss(r)-.18);hand+=stake;let m;
-    if(SIMSK==='roster'){let pts=0,pr=0;for(const g of SL){const i=pk(T,g,used);if(i<0)continue;used.add(i);pts+=A[i].act;pr+=PRICE[i]}{const Q=SRISK[SIMRISK];m=pr?Math.min(Q.cap,(pts/(pr*Q.f))**Q.k):1}}
-    else{m=1;for(let k=0;k<(SIMSK==='pair'?2:3);k++){const i=pk(T,'ALL',used);if(i<0)break;used.add(i);m*=A[i].act/PRICE[i]}m=Math.min(25,m)}
+    {let pts=0,ln=0;const slots=SIMSK==='roster'?SL:SIMSK==='pair'?['ALL','ALL']:['ALL','ALL','ALL'];for(const g of slots){const i=pk(T,g,used);if(i<0)continue;used.add(i);pts+=A[i].act;ln+=A[i].fl*(1+p.lmk)}
+      const sl=SIMSK==='roster'?4:2,cap=SIMSK==='roster'?10:4;m=ln?Math.max(0,Math.min(cap,1+sl*(pts/ln-1))):1}
     const pay=stake*m;FP[f]+=pay-stake;house+=stake-pay}
   return {house,hand}}
 function pctl(a,q){return a[Math.min(a.length-1,Math.max(0,Math.round(q*(a.length-1))))]}
@@ -548,7 +549,7 @@ function runSim(){if(!D)return;const job=++SIMJOB,p={};for(const k in SSL)p[k]=+
     $('#sprog').style.width=(i/p.sims*100)+'%';if(i<p.sims)setTimeout(step,0);else showSim(p,H,E,FR,TOP,UP,paths)};step()}
 function showSim(p,H,E,FR,TOP,UP,paths){const hs=[...H].sort((a,b)=>a-b),n=hs.length,mean=a=>a.reduce((x,y)=>x+y,0)/a.length,loss=hs.filter(x=>x<0).length/n;
   const lo=hs[0],hi=hs.at(-1),B=30,w=(hi-lo)/B||1,bins=new Array(B).fill(0);for(const x of hs)bins[Math.min(B-1,Math.floor((x-lo)/w))]++;const mx=Math.max(...bins);
-  const lab=SIMLEN==='week'?'week':'season',who=SIMMKT==='teams'?'Team stock':SIMMKT==='stacks'?({pair:'Pairs',triple:'Triple stacks',roster:'Full rosters ('+SIMRISK+')'})[SIMSK]:'Player shares';
+  const lab=SIMLEN==='week'?'week':'season',who=SIMMKT==='teams'?'Team stock':SIMMKT==='stacks'?({pair:'Pairs',triple:'Triple stacks',roster:'Full rosters'})[SIMSK]:'Player shares';
   $('#sout').innerHTML=`<div class="kpis">
     <div class="kpi"><span>Average house profit per ${lab}</span><b class="${cls(mean(H))}">${fm(mean(H))}</b><span>${pc(mean(E))} of money bet</span></div>
     <div class="kpi"><span>Chance the house loses</span><b class="${loss>.2?'dn':loss>.05?'':'up'}">${(loss*100).toFixed(1)}%</b><span>of ${n.toLocaleString()} ${lab}s</span></div>
