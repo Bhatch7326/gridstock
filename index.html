@@ -580,13 +580,13 @@ async function share(){const txt=`I turned $1,000 into ${fm(total(),0)} (${pc(to
 /* ---------- leaderboard (shared db) + house view (owner only) ---------- */
 let BERR='',DB=null,ME=null,USER=null,OWNER=false,BOARD=[],BSTATE='loading',CANW=null,lastPush='',pushT=null;
 function snapshotDoc(){return {pv:G.pv||1,n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),lv:liveOK()&&LIVE.on?+liveTotal().toFixed(2):null,cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({id:p.id,n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr,sd:isS(p)?'s':'l',px:+p.price.toFixed(2)})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),at:Date.now()}}
-function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(error){BERR='save: '+error.message;if(VIEW==='lead')rLead()}if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
+function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(error){BERR='save: '+error.message;if(VIEW==='lead')rLead();setTimeout(pushBoard,20000)}if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
 async function initShared(){
   try{const C=window.GS_CONFIG||{};if(!window.supabase||!C.url||!C.key){BERR=!window.supabase?'library did not load':'missing config';BSTATE='off';if(VIEW==='lead')rLead();return}
     const sb=window.supabase.createClient(C.url,C.key);DB=sb;
     let {data:{session}}=await sb.auth.getSession();
     if(!session){const r=await sb.auth.signInAnonymously();session=r.data?.session;if(r.error)BERR='sign-in: '+r.error.message}
-    ME=session?.user?.id||null;if(!ME){BSTATE='off';if(VIEW==='lead')rLead();return}
+    ME=session?.user?.id||null;if(!ME){BSTATE='off';if(VIEW==='lead')rLead();SHTRY=(SHTRY||0)+1;if(SHTRY<6)setTimeout(initShared,15000*SHTRY);return}
     try{const {data:adm}=await sb.from('admins').select('email').limit(1);OWNER=!!adm?.length}catch(e){}
     const to=setTimeout(()=>{if(BSTATE==='loading'){BSTATE='slow';if(VIEW==='lead')rLead()}},10000);
     const {data,error}=await sb.from('players').select('id,doc');clearTimeout(to);
@@ -594,7 +594,7 @@ async function initShared(){
     BOARD=(data||[]).map(r=>({...r.doc,id:r.id}));BSTATE='ok';CANW=true;calcDemand();if(VIEW!=='lead')softRender();
     sb.channel('players-live').on('postgres_changes',{event:'*',schema:'public',table:'players'},p=>{const r=p.new;if(!r?.id)return;const i=BOARD.findIndex(x=>x.id===r.id),row={...r.doc,id:r.id};if(i<0)BOARD.push(row);else BOARD[i]=row;calcDemand();if(VIEW==='lead')rLead();else softRender()}).subscribe();
     if(VIEW==='lead')rLead();pushBoard()}catch(e){BERR='error: '+(e?.message||e);BSTATE='off';if(VIEW==='lead')rLead()}}
-let LB='mine';
+let LB='mine',SHTRY=0;
 function rLead(){
   const el=$('#v-lead');if(!G)return;
   const grp=r=>r.live?`${r.s} live`:`${r.s} replay`,mine=grp({s:G.s,live:G.live});
