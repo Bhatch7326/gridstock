@@ -260,64 +260,6 @@ tr.best td{background:rgba(61,255,143,.07)}
 .gate{max-width:440px;margin:12vh auto;padding:28px}
 .fig.lg{height:280px}
 .mchip{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
-
-/* Big book benchmark (inside the Simulator tab) */
-.bb{--card:rgba(20,26,23,.72);--card2:rgba(28,36,32,.96);--r:18px;--big:#10a957;--gs:#8c8cff}
-.bb h1,.bb h2,.bb h3,.bb .bb-n{font-family:"Inter Tight",Inter,system-ui,sans-serif}
-.bb h2{font-size:19px;margin:0 0 4px;letter-spacing:-.015em}
-.bb h3{font-size:14px;margin:14px 0 6px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-.bb .bb-note{color:var(--mut);font-size:13px}
-.bb .bb-wrap{max-width:1180px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 60px}
-.bb .bb-top{margin-bottom:14px}
-.bb .bb-pill{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--chip);border:1px solid var(--line);color:var(--mut);margin-bottom:10px}
-.bb .bb-grid{display:grid;gap:14px}
-@media(min-width:900px){.bb .bb-grid{grid-template-columns:360px minmax(0,1fr);align-items:start}.bb .bb-side{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}}
-.bb .bb-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.bb .bb-seg{display:flex;gap:4px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:3px;flex-wrap:wrap}
-.bb .bb-seg button{flex:1 1 auto;min-height:38px;border:0;border-radius:9px;background:none;color:var(--mut);font:600 13px Inter,sans-serif;cursor:pointer;padding:0 8px}
-.bb .bb-seg button.bb-on{background:var(--acc);color:#04130a}
-.bb .bb-presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
-.bb .bb-presets button{min-height:44px;border-radius:11px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);font:600 12.5px/1.2 Inter,sans-serif;cursor:pointer;padding:4px}
-.bb .bb-presets button.bb-on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
-.bb details{border-top:1px solid var(--line);padding:8px 0}
-.bb summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0;list-style:none;display:flex;justify-content:space-between}
-.bb summary::after{content:"+";color:var(--mut)}
-.bb details[open] summary::after{content:"−"}
-.bb .bb-sl{margin:8px 0 12px}
-.bb .bb-sl .bb-h{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
-.bb .bb-sl .bb-h b{font-family:"Inter Tight",sans-serif;font-variant-numeric:tabular-nums;color:var(--acc)}
-.bb .bb-sl small{display:block;color:var(--mut);font-size:12px;line-height:1.35}
-.bb input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none;margin:4px 0 0;cursor:pointer}
-.bb input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(255,255,255,.1) var(--p,0%))}
-.bb input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(255,255,255,.1) var(--p,0%))}
-.bb input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:4px solid var(--acc)}
-.bb input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#fff;border:4px solid var(--acc)}
-.bb .bb-btn{font:600 15px Inter,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#04130a;cursor:pointer;width:100%;margin-top:6px}
-.bb .bb-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:620px){.bb .bb-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.bb .bb-kpi{background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
-.bb .bb-kpi span{display:block;font-size:12px;color:var(--mut)}
-.bb .bb-kpi .bb-n{font-size:clamp(20px,5vw,25px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
-.bb .bb-kpi small{display:block;font-size:11.5px;color:var(--mut)}
-.bb .bb-dn{color:var(--dn)}
-.bb table{width:100%;border-collapse:collapse;font-size:clamp(11.5px,3.2vw,13.5px);font-variant-numeric:tabular-nums}
-.bb th,.bb td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line)}
-.bb th:first-child,.bb td:first-child{text-align:left}
-.bb th{color:var(--mut);font-weight:600;font-size:12px}
-.bb .bb-tw{overflow-x:auto}
-.bb .bb-fig{position:relative;margin-top:8px}
-.bb .bb-fig svg{display:block;width:100%;height:auto;overflow:visible}
-.bb .bb-fig text{font:11px Inter,sans-serif;fill:var(--mut)}
-.bb-tip{position:absolute;pointer-events:none;background:var(--card2);border:1px solid var(--line2);padding:6px 9px;border-radius:9px;font-size:12px;white-space:nowrap;transform:translate(-50%,-105%);opacity:0;transition:opacity .12s;font-variant-numeric:tabular-nums;z-index:2}
-.bb-tip b{display:block;font:600 13.5px "Inter Tight",sans-serif}
-.bb .bb-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:6px}
-.bb .bb-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
-.bb .bb-src li{margin-bottom:6px;font-size:13px}
-.bb .bb-est{font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#04130a;background:#c9d3cd;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:1px}
-.bb .bb-rep{font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#04130a;background:var(--acc);border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:1px}
-.bb .bb-check{font-size:13px;margin-top:8px;padding:9px 11px;border-radius:11px;background:var(--chip);border:1px solid var(--line)}
-.bb h3::before{display:none}
-#simsw{margin-bottom:14px;max-width:420px}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -336,80 +278,7 @@ tr.best td{background:rgba(61,255,143,.07)}
     <a href="index.html" class="note" style="color:var(--mut)">Back to the app ›</a></div>
   <section id="t-live"></section>
   <section id="t-lab" hidden></section>
-  <section id="t-sim" hidden><div class="seg2" id="simsw"><button data-v="gs" class="on">GridStock simulator</button><button data-v="book">Big book benchmark</button></div><div id="sim-gs"></div>
-
-<div class="bb" id="sim-book" hidden>
-<h2>Big book benchmark</h2><p class="note">A model of a sportsbook the size of DraftKings, built from public investor figures, to benchmark GridStock against. Not affiliated with DraftKings; every number marked <span class="bb-est">EST</span> is an estimate.</p>
-  <div class="bb-grid">
-    <div class="bb-side">
-      <div class="bb-card">
-        <h2>Start from</h2>
-        <div class="bb-presets" id="bb_presets">
-          <button data-p="big" class="bb-on">DraftKings-sized book</button>
-          <button data-p="gs">GridStock today</button>
-          <button data-p="gs10k">GridStock at 10k users</button>
-        </div>
-        <div id="bb_sliders" style="margin-top:8px"></div>
-        <button class="bb-btn" id="bb_run">Run again</button>
-        <p class="bb-note" style="margin-top:8px" id="bb_runinfo"></p><p class="bb-note">Open a section above to change settings. Results are below.</p>
-      </div>
-    </div>
-    <div>
-      <div class="bb-card">
-        <h2>The year at a glance</h2>
-        <p class="bb-note" id="bb_yrnote"></p>
-        <div class="bb-kpis" id="bb_kpis"></div>
-        <div class="bb-check" id="bb_check"></div>
-      </div>
-
-      <div class="bb-card">
-        <h2>How much it makes, and how often it loses</h2>
-        <div style="display:grid;gap:8px;margin:8px 0">
-          <div class="bb-seg" id="bb_hz"><button data-v="week">Week</button><button data-v="month" class="bb-on">Month</button><button data-v="quarter">Quarter</button><button data-v="year">Year</button></div>
-          <div class="bb-seg" id="bb_met"><button data-v="ggr">Won from bettors</button><button data-v="net">After promos</button><button data-v="op" class="bb-on">Profit after costs</button></div>
-        </div>
-        <p class="bb-note" id="bb_metnote"></p>
-        <div class="bb-kpis" id="bb_range"></div>
-        <div class="bb-fig" id="bb_hist"></div>
-        <p class="bb-note" style="margin-top:6px">Simulated results. Each bar is how many simulated periods landed in that range. Red bars are losses.</p>
-      </div>
-
-      <div class="bb-card">
-        <h2>Projection</h2>
-        <p class="bb-note" id="bb_projnote"></p>
-        <div class="bb-fig" id="bb_fan"></div>
-        <div class="bb-legend"><span><i style="background:rgba(61,255,143,.22)"></i>1-in-10 bad to 1-in-10 good</span><span><i style="background:var(--acc);height:3px;vertical-align:3px"></i>Middle outcome</span></div>
-        <div class="bb-tw" style="margin-top:10px"><table id="bb_ytab"></table></div>
-      </div>
-
-      <div class="bb-card">
-        <h2>Versus GridStock's house math</h2>
-        <p class="bb-note">The same engine, run at every size, with the big book's margins and with GridStock's. Size is the main thing that makes a big book steady: one week of bad luck is spread over millions of bets.</p>
-        <div class="bb-fig" id="bb_scale"></div>
-        <div class="bb-legend"><span><i style="background:var(--big)"></i>Big book margins (current settings)</span><span><i style="background:var(--gs)"></i>GridStock margins</span></div>
-        <div class="bb-tw" style="margin-top:12px"><table id="bb_cmp"></table></div>
-        <p class="bb-note" style="margin-top:8px">GridStock figures come from its own house dashboard: player shares at a 5% markup earned the house about 6.4% out of sample, team shares 2.8 to 3.8% a season, and the house simulator with 25 people and 8% sharps averaged +1.2% and lost money in about 28% of seasons.</p>
-      </div>
-
-      <div class="bb-card">
-        <h2>Where the starting numbers come from</h2>
-        <div class="bb-tw"><table id="bb_figs"></table></div>
-        <h3>Sources</h3>
-        <ol class="bb-src">
-          <li><a href="https://www.fool.com/earnings/call-transcripts/2026/02/13/draftkings-dkng-q4-2025-earnings-call-transcript" target="_blank" rel="noopener">Q4 2025 earnings call transcript (Feb 2026)</a>: 2025 handle, hold, margins, NFL season hold</li>
-          <li><a href="https://www.covers.com/industry/draftkings-finishes-2025-on-high-note-increases-q4-revenue-feb-12-2026" target="_blank" rel="noopener">Covers, Q4 2025 results</a>: revenue, adjusted EBITDA, revenue per monthly player</li>
-          <li><a href="https://www.covers.com/industry/draftkings-sports-predictions-success-fuels-q3-revenue-growth-nov-5-2026" target="_blank" rel="noopener">Covers, Q3 2026 results</a>: latest revenue, margin, player growth, 2027 outlook</li>
-          <li><a href="https://www.nasdaq.com/articles/draftkings-product-led-parlay-growth-driving-better-economics" target="_blank" rel="noopener">Nasdaq, parlay growth</a>: parlay mix trend, Q3 2025 handle, bad NFL outcomes</li>
-          <li><a href="https://www.sec.gov/Archives/edgar/data/1883685/000188368526000013/dkng-20251231.htm" target="_blank" rel="noopener">Form 10-K for 2025 (SEC)</a></li>
-        </ol>
-        <h3>How the model works</h3>
-        <p class="bb-note">Each week, active players place bets. Straight bets earn the house its vig, except on the sharp share of money, which wins at the sharp edge. Parlays earn the parlay hold on average. Two kinds of luck move the result: ordinary bet-by-bet luck, which mostly cancels out at large size, and "the public got it right" weeks, when popular sides and favorites win together. That shared luck hits straights and every leg of every parlay at once, so it does not cancel out. It is tuned so the big book's month-to-month hold swings by a few points, in line with the reported 2025 swing, when bad NFL results in September and October cost over $300 million. Football season weeks carry about 30% more betting than the rest of the year. Costs (taxes, marketing, staff, tech) are a fixed budget set from expected revenue, so luck flows straight to profit.</p>
-      </div>
-    </div>
-  </div>
-</div>
-
-</section>
+  <section id="t-sim" hidden></section>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -512,9 +381,9 @@ function pick(c,r){const x=r()*c[c.length-1];let lo=0,hi=c.length-1;while(lo<hi)
 const SL={
   bettors:['Customers per week',50,3000,50,400,v=>v.toLocaleString(),'Separate bets placed each week'],
   stake:['Average bet',5,200,5,25,v=>'$'+v,'Bet sizes vary around this'],
-  mk:['Long markup',0,.2,.005,.05,v=>(v*100).toFixed(1)+'%','Added on top of the fair price for buyers'],
+  mk:['Long markup',0,.2,.005,.08,v=>(v*100).toFixed(1)+'%','Added on top of the fair price for buyers'],
   low:['Extra markup under 8 pts',0,.15,.005,.05,v=>(v*100).toFixed(1)+'%','Low projections are the most volatile'],
-  smk:['Short markup',0,.2,.005,.08,v=>(v*100).toFixed(1)+'%','Taken off the short line'],
+  smk:['Short markup',0,.2,.005,.10,v=>(v*100).toFixed(1)+'%','Taken off the short line'],
   spread:['Fixed spread',0,.2,.005,.06,v=>(v*100).toFixed(1)+'%','Used by the fixed-spread model (and teams)'],
   k:['Demand pricing strength',0,3,.05,1,v=>v.toFixed(2),'How fast popular picks get pricier'],
   cap:['Max demand move',0,.3,.005,.04,v=>(v*100).toFixed(1)+'%','Furthest a price can drift from fair (live app: 4%)'],
@@ -591,15 +460,15 @@ const SSL={
   shortPct:['Bets that are shorts',0,.6,.01,.2,v=>Math.round(v*100)+'%','Players only'],
   sharp:['Sharp people',0,.5,.01,.08,v=>Math.round(v*100)+'%','People with a real read on results'],
   skill:['How sharp they are',0,2,.05,.5,v=>v.toFixed(2),'0 = no better than luck'],
-  mk:['Player markup',0,.2,.005,.05,v=>(v*100).toFixed(1)+'%','Live app: 5%'],
+  mk:['Player markup',0,.2,.005,.08,v=>(v*100).toFixed(1)+'%','Live app: 8%'],
   low:['Extra markup under 8 pts',0,.15,.005,.05,v=>(v*100).toFixed(1)+'%','Live app: 5%'],
-  smk:['Short markup',0,.2,.005,.08,v=>(v*100).toFixed(1)+'%','Live app: 8%'],
+  smk:['Short markup',0,.2,.005,.10,v=>(v*100).toFixed(1)+'%','Live app: 10%'],
   spread:['Team spread',0,.2,.005,.03,v=>(v*100).toFixed(1)+'%','Live app: 3%'],
   cap:['Demand pricing cap',0,.3,.005,.04,v=>(v*100).toFixed(1)+'%','0 turns it off. Live app: 4%'],
   sims:['Simulations',100,3000,100,500,v=>v.toLocaleString(),'More = smoother, slower'],
 };
 const SGROUPS=[['People',['friends','bets','stake','hype','shortPct','sharp','skill']],['House settings',['mk','low','smk','spread','cap']],['Run',['sims']]];
-function initSim(){simReady=true;const el=$('#sim-gs');
+function initSim(){simReady=true;const el=$('#t-sim');
   el.innerHTML=`<h2>Simulator</h2><p class="note">Run the app forward many times with made-up crowds and see the range of outcomes for the house and the players. Results are drawn from real NFL weeks, priced with the live rules (prices learned only from other seasons).</p>
   <div class="lab"><div class="card ctl">
     <div class="seg2" id="smkt"><button data-m="players" class="on">Player shares</button><button data-m="teams">Team stock</button></div>
@@ -685,222 +554,6 @@ function sweep(p){const ss=Object.keys(PW).sort().map(Number),xs=[];for(let m=0;
   $('#sweepNote').innerHTML=`${p.short?'Longs and shorts combined':'Longs only'}, with the extra ${(p.low*100).toFixed(1)}% under 8 points. ${ok>=0?`Every season is profitable from a <b style="color:var(--acc)">${(xs[ok]*100).toFixed(0)}% markup</b> up.`:'No markup in this range keeps every season profitable.'}`}
 boot();
 }
-</script>
-<div class="bb-tip" id="bb_tip"></div>
-<script>
-(()=>{
-
-// ---------- settings ----------
-const fmtM=v=>{const a=Math.abs(v),s=v<0?'-':'';return a>=1e9?s+'$'+(a/1e9).toFixed(a>=1e10?1:2)+'B':a>=1e6?s+'$'+(a/1e6).toFixed(a>=1e8?0:1)+'M':a>=1e3?s+'$'+(a/1e3).toFixed(a>=1e5?0:1)+'K':s+'$'+a.toFixed(a>=100?0:2)};
-const pct=(v,d=1)=>(v*100).toFixed(d)+'%';
-const num=v=>v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e3?(v/1e3).toFixed(v>=1e4?0:1)+'K':String(Math.round(v));
-const DEF={
-  users:[ 'Monthly active players',1,7,.01,Math.log10(4.8e6),v=>num(10**v),'Derived: revenue ÷ revenue per monthly player (about 4.8M in Q4 2025, 4.1M in Q3 2026)',1],
-  active:['Share who bet sports in a given week',.05,1,.01,.6,v=>pct(v,0),'Estimate, tuned so handle matches the reported $54B for 2025'],
-  bets:['Bets per active player per week',1,40,1,12,v=>String(v),'Estimate'],
-  stake:['Average bet size',2,200,1,30,v=>'$'+v,'Estimate. Real bet sizes vary a lot, and the model allows for a few big bettors'],
-  vig:['Straight bet hold (vig)',.01,.10,.001,.045,v=>pct(v),'About 4.5% is standard -110 pricing on both sides'],
-  pmix:['Parlay share of money bet',0,.7,.01,.40,v=>pct(v,0),'Estimate. Not disclosed; the company says NFL parlay mix rose about 8 points in four years'],
-  legs:['Legs per parlay',2,8,1,4,v=>String(v),'Estimate'],
-  phold:['Parlay hold',.05,.40,.005,.22,v=>pct(v),'Estimate from state-reported parlay holds, about 20 to 30%'],
-  sharp:['Sharp share of straight money',0,.3,.005,.03,v=>pct(v,1),'Estimate. Big books limit winning players'],
-  sedge:['How much sharps win',0,.15,.005,.03,v=>pct(v,1)+' of what they bet','Estimate'],
-  lean:['How one-sided the public is',0,.4,.01,.12,v=>pct(v,0),'Share of money on the popular side beyond 50/50. Higher means bigger swings when favorites win together'],
-  promo:['Promos and bonuses',0,.08,.001,.035,v=>pct(v)+' of handle','Estimate from the gap between hold (~12%) and net revenue margin (~8%) in Q4 2025'],
-  cost:['Costs as a share of revenue',0,1.2,.01,.90,v=>pct(v,0),'Taxes, marketing, staff and tech. About 90% matches 2025 adjusted EBITDA of ~$620M on ~$6B revenue'],
-  growth:['Player growth per year',-.3,.5,.01,.10,v=>(v>=0?'+':'')+pct(v,0),'Q3 2026 monthly players grew 13% year over year'],
-  years:['Years to project',1,5,1,3,v=>v+(v>1?' years':' year'),''],
-  sims:['Simulated runs',200,4000,100,1500,v=>String(v),'More runs = smoother charts, slower'],
-};
-const GROUPS=[['Players and betting',['users','active','bets','stake']],['Pricing',['vig','pmix','legs','phold']],['Who bets',['sharp','sedge','lean']],['Business',['promo','cost','growth','years','sims']]];
-const PRESETS={
-  big:{},
-  gs:{users:Math.log10(25),active:1,bets:8,stake:20,vig:.064,pmix:0,sharp:.08,sedge:.10,lean:.05,promo:0,cost:0,growth:0,years:1},
-  gs10k:{users:4,active:.7,bets:8,stake:20,vig:.064,pmix:0,sharp:.08,sedge:.10,lean:.08,promo:.01,cost:.6,growth:.2,years:3},
-};
-const GS_MARGINS={vig:.064,pmix:0,sharp:.08,sedge:.10,promo:0}; // GridStock-style margins for the comparison line
-let P={};const setDefaults=()=>{for(const k in DEF)P[k]=DEF[k][4]};setDefaults();
-
-function slidersUI(){
-  const el=document.getElementById('bb_sliders');
-  el.innerHTML=GROUPS.map(([g,ks],gi)=>`<details ${gi<2&&innerWidth>=900?'open':''}><summary>${g}</summary>${ks.map(k=>{const d=DEF[k];return `<div class="bb-sl"><div class="bb-h"><span>${d[0]}</span><b id="bbv_${k}">${d[5](P[k])}</b></div><input type="range" id="bbs_${k}" min="${d[1]}" max="${d[2]}" step="${d[3]}" value="${P[k]}" aria-label="${d[0]}">${d[6]?`<small>${d[6]}</small>`:''}</div>`}).join('')}</details>`).join('');
-  for(const k in DEF){const s=document.getElementById('bbs_'+k);paint(s);s.oninput=()=>{P[k]=+s.value;document.getElementById('bbv_'+k).textContent=DEF[k][5](P[k]);paint(s);document.querySelectorAll('#bb_presets button').forEach(b=>b.classList.remove('bb-on'));sched()}}
-}
-function paint(s){s.style.setProperty('--p',((s.value-s.min)/(s.max-s.min)*100)+'%')}
-let tm;function sched(){clearTimeout(tm);tm=setTimeout(run,350)}
-document.querySelectorAll('#bb_presets button').forEach(b=>b.onclick=()=>{setDefaults();Object.assign(P,PRESETS[b.dataset.p]);document.querySelectorAll('#bb_presets button').forEach(x=>x.classList.toggle('bb-on',x===b));slidersUI();run()});
-document.getElementById('bb_run').onclick=run;
-let HZ='month',MET='op';
-for(const [id,set] of [['hz',v=>HZ=v],['met',v=>MET=v]])document.querySelectorAll('#bb_'+id+' button').forEach(b=>b.onclick=()=>{set(b.dataset.v);document.querySelectorAll('#bb_'+id+' button').forEach(x=>x.classList.toggle('bb-on',x===b));showRange()});
-
-// ---------- engine ----------
-function rng(seed){let s=seed>>>0;return()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
-const EVENTS=16,LEGCORR=.75,STAKE_SPREAD=Math.sqrt(1+2*2); // bet sizes vary (cv 2)
-const SEASON=w=>{const i=w%52;return (i<22?1.3:.82)/1.0227}; // year starts at NFL kickoff; 22 football weeks
-// one week: returns [handle, won from bettors (GGR)]
-function wk(p,users,w,r){
-  const nb=users*p.active*p.bets*SEASON(w),H=nb*p.stake,Hs=H*(1-p.pmix),Hp=H*p.pmix,c=p.lean/Math.sqrt(EVENTS);
-  const z=gauss(r);
-  const straight=Hs*((1-p.sharp)*p.vig-p.sharp*p.sedge)-Hs*(1-p.sharp)*c*z;
-  const kc=p.legs*c*LEGCORR,m=Math.exp(kc*z-kc*kc/2);
-  const parlay=Hp*(1-(1-p.phold)*m);
-  const O=Math.pow(1.91,p.legs),keep=1-p.phold;
-  const nS=nb*(1-p.pmix),nP=nb*p.pmix;
-  const v=nS*.92+nP*Math.max(0,keep*O-keep*keep);
-  const noise=p.stake*STAKE_SPREAD*Math.sqrt(v)*gauss(r);
-  return [H,straight+parlay+noise];
-}
-function expected(p,users,w){const nb=users*p.active*p.bets*SEASON(w),H=nb*p.stake;const g=H*(1-p.pmix)*((1-p.sharp)*p.vig-p.sharp*p.sedge)+H*p.pmix*p.phold;return {H,g,net:g-H*p.promo}}
-let R=null;
-function run(){
-  const t0=performance.now(),p={...P,users:10**P.users},S=p.sims,W=52*p.years,r=rng(Math.random()*1e9);
-  // per-week arrays for year 1 (for horizons) and cumulative op paths across years
-  const y1={ggr:[],net:[],op:[]},cum=Array.from({length:p.years},()=>[]),yrs=Array.from({length:p.years},()=>({H:0,g:[],net:[],op:[]}));
-  for(let s=0;s<S;s++){let c=0;const wg=[],wn=[],wo=[];
-    const ya=Array.from({length:p.years},()=>[0,0,0,0]);
-    for(let w=0;w<W;w++){const users=p.users*Math.pow(1+p.growth,w/52);const [H,g]=wk(p,users,w,r);const e=expected(p,users,w);const net=g-H*p.promo,op=net-p.cost*e.net;c+=op;const yi=Math.floor(w/52);ya[yi][0]+=H;ya[yi][1]+=g;ya[yi][2]+=net;ya[yi][3]+=op;
-      if(w<52){wg.push(g);wn.push(net);wo.push(op)}
-      if(w%52===51)cum[yi].push(c)}
-    y1.ggr.push(wg);y1.net.push(wn);y1.op.push(wo);
-    ya.forEach((a,i)=>{yrs[i].H+=a[0]/S;yrs[i].g.push(a[1]);yrs[i].net.push(a[2]);yrs[i].op.push(a[3])});
-  }
-  // fan: cumulative op quantiles by week (recompute cheaply from stored year-1 weeks + year sums is lossy; store per-week cum quantiles directly)
-  R={p,y1,yrs,cum,S};
-  R.fan=fanPaths(p);
-  document.getElementById('bb_runinfo').textContent=`${S.toLocaleString()} simulated ${p.years>1?p.years+'-year runs':'years'} in ${((performance.now()-t0)/1000).toFixed(1)}s.`;
-  draw();
-}
-function fanPaths(p){ // smaller separate run for the fan chart, storing every week's cumulative profit
-  const S=Math.min(600,p.sims),W=52*p.years,r=rng(Math.random()*1e9),cols=Array.from({length:W},()=>new Float64Array(S));
-  for(let s=0;s<S;s++){let c=0;for(let w=0;w<W;w++){const users=p.users*Math.pow(1+p.growth,w/52);const [H,g]=wk(p,users,w,r);c+=g-H*p.promo-p.cost*expected(p,users,w).net;cols[w][s]=c}}
-  return cols.map(a=>{const b=Array.from(a).sort((x,y)=>x-y);return [q(b,.1),q(b,.5),q(b,.9)]});
-}
-const VW=()=>innerWidth<600?380:640;
-const q=(sorted,f)=>sorted[Math.min(sorted.length-1,Math.max(0,Math.round(f*(sorted.length-1))))];
-const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
-
-// ---------- output ----------
-function draw(){
-  const {p,yrs}=R,y=yrs[0],H=y.H;
-  const g=mean(y.g),net=mean(y.net),op=mean(y.op);
-  document.getElementById('bb_yrnote').textContent=`Average of the first simulated year with ${num(p.users)} monthly players.`;
-  document.getElementById('bb_kpis').innerHTML=[
-    ['Money bet (handle)',fmtM(H),'per year'],
-    ['Won from bettors',fmtM(g),pct(g/H)+' hold'],
-    ['Revenue after promos',fmtM(net),pct(net/H)+' of handle'],
-    ['Profit after costs',fmtM(op),p.cost?pct(op/(net||1))+' of revenue':'no costs set'],
-  ].map(([a,b,c])=>`<div class="bb-kpi"><span>${a}</span><div class="bb-n ${b.startsWith('-')?'bb-dn':''}">${b}</div><small>${c}</small></div>`).join('');
-  const isBig=Math.abs(p.users-4.8e6)/4.8e6<.5;
-  document.getElementById('bb_check').innerHTML=isBig?`Check against reported 2025: handle about <b>$54B</b> (model ${fmtM(H)}), hold slightly above <b>12%</b> in Q4 (model ${pct(g/H)}), net revenue margin about <b>8%</b> in Q4 and 6.5% earlier in the year (model ${pct(net/H)}).`:`At this size the book handles ${fmtM(H)} a year, about ${pct(H/54e9,4)} of a DraftKings-sized book.`;
-  showRange();drawFan();drawScale();drawFigs();
-}
-function blocks(weeks,n){const out=[];for(const a of weeks)for(let i=0;i+n<=a.length;i+=n){let s=0;for(let j=i;j<i+n;j++)s+=a[j];out.push(s)}return out}
-function showRange(){
-  if(!R)return;const W=R.y1[MET],per={week:1,month:4,quarter:13,year:52}[HZ];
-  const v=(HZ==='year'?R.yrs[0][MET==='ggr'?'g':MET]:blocks(W,per)).slice().sort((a,b)=>a-b);
-  const lose=v.filter(x=>x<0).length/v.length;
-  const lbl={ggr:'what the book won from bettors (before promos and costs)',net:'revenue after promos and bonuses (before costs)',op:'profit after promos and all costs'}[MET];
-  document.getElementById('bb_metnote').textContent=`Showing ${lbl}, per ${HZ}, in the first year.`;
-  document.getElementById('bb_range').innerHTML=[
-    ['Typical '+HZ,fmtM(q(v,.5)),'middle outcome'],
-    ['1-in-10 bad',fmtM(q(v,.1)),'or worse'],
-    ['1-in-10 good',fmtM(q(v,.9)),'or better'],
-    ['Chance of a losing '+HZ,pct(lose,lose<.01&&lose>0?1:0),lose?`worst seen ${fmtM(v[0])}`:'never lost in the sims'],
-  ].map(([a,b,c])=>`<div class="bb-kpi"><span>${a}</span><div class="bb-n ${b.startsWith('-')?'bb-dn':''}">${b}</div><small>${c}</small></div>`).join('');
-  hist(v);
-}
-// tooltip helper
-const tip=document.getElementById('bb_tip');
-function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;const x=(e.touches?e.touches[0]:e).pageX,y=(e.touches?e.touches[0]:e).pageY;tip.style.left=Math.min(Math.max(x,80),document.documentElement.clientWidth-80)+'px';tip.style.top=(y-12)+'px'}
-const hideTip=()=>tip.style.opacity=0;
-function hist(v){
-  const el=document.getElementById('bb_hist'),Wd=VW(),Ht=200,pl=8,pr=8,pt=10,pb=24,B=30;
-  let lo=q(v,.005),hi=q(v,.995);if(lo===hi){lo-=1;hi+=1}
-  const bw=(hi-lo)/B,cnt=new Array(B).fill(0);for(const x of v){const i=Math.min(B-1,Math.max(0,Math.floor((x-lo)/bw)));cnt[i]++}
-  const mx=Math.max(...cnt),X=x=>pl+(x-lo)/(hi-lo)*(Wd-pl-pr),Y=c=>Ht-pb-c/mx*(Ht-pt-pb);
-  let s=`<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Histogram of simulated results">`;
-  s+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Ht-pb}" y2="${Ht-pb}" stroke="rgba(255,255,255,.15)"/>`;
-  cnt.forEach((c,i)=>{const a=lo+i*bw,b=a+bw,x0=X(a)+1,w=Math.max(1,X(b)-X(a)-2),neg=b<=0,y0=Y(c);
-    s+=`<rect x="${x0}" y="${y0}" width="${w}" height="${Ht-pb-y0}" rx="2" fill="${neg?'#ff4d6d':'#3dff8f'}" opacity="${neg?.85:.8}"/>`;
-    s+=`<rect class="bb-hit" x="${X(a)}" y="${pt}" width="${X(b)-X(a)}" height="${Ht-pt-pb}" fill="transparent" data-t="${fmtM(a)} to ${fmtM(b)}" data-c="${c}"/>`});
-  if(lo<0&&hi>0)s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${pt}" y2="${Ht-pb}" stroke="#eef3f0" stroke-dasharray="3 3" opacity=".6"/><text x="${X(0)}" y="${Ht-6}" text-anchor="middle">$0</text>`;
-  s+=`<text x="${pl}" y="${Ht-6}">${fmtM(lo)}</text><text x="${Wd-pr}" y="${Ht-6}" text-anchor="end">${fmtM(hi)}</text></svg>`;
-  el.innerHTML=s;
-  el.querySelectorAll('.bb-hit').forEach(h=>{const f=e=>showTip(e,`<b>${h.dataset.t}</b>${h.dataset.c} of ${v.length.toLocaleString()} ${HZ}s (${pct(h.dataset.c/v.length)})`);h.onmousemove=f;h.ontouchstart=f;h.onmouseleave=hideTip;h.ontouchend=()=>setTimeout(hideTip,1500)});
-}
-function drawFan(){
-  const {p,fan,yrs}=R,el=document.getElementById('bb_fan'),Wd=VW(),Ht=220,pl=8,pr=8,pt=12,pb=24,n=fan.length;
-  const lo=Math.min(0,...fan.map(f=>f[0])),hi=Math.max(0,...fan.map(f=>f[2]));
-  const X=i=>pl+i/(n-1||1)*(Wd-pl-pr),Y=v=>pt+(hi-v)/(hi-lo||1)*(Ht-pt-pb);
-  const band=fan.map((f,i)=>`${X(i)},${Y(f[2])}`).join(' ')+' '+fan.map((f,i)=>`${X(i)},${Y(f[0])}`).reverse().join(' ');
-  const mid=fan.map((f,i)=>`${i?'L':'M'}${X(i)},${Y(f[1])}`).join('');
-  let s=`<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Projected cumulative profit">`;
-  s+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.18)"/><text x="${pl}" y="${Y(0)-4}">$0</text>`;
-  for(let yv=1;yv<p.years;yv++)s+=`<line x1="${X(yv*52)}" x2="${X(yv*52)}" y1="${pt}" y2="${Ht-pb}" stroke="rgba(255,255,255,.07)"/>`;
-  for(let yv=0;yv<p.years;yv++)s+=`<text x="${X(yv*52+26)}" y="${Ht-6}" text-anchor="middle">Year ${yv+1}</text>`;
-  s+=`<polygon points="${band}" fill="rgba(61,255,143,.18)"/><path d="${mid}" fill="none" stroke="#3dff8f" stroke-width="2"/>`;
-  s+=`<text x="${Wd-pr}" y="${Y(fan[n-1][1])-6}" text-anchor="end" style="fill:#eef3f0">${fmtM(fan[n-1][1])}</text>`;
-  s+=`<line id="bb_xh" y1="${pt}" y2="${Ht-pb}" stroke="#eef3f0" opacity="0" stroke-width="1"/><rect id="bb_fhit" x="${pl}" y="${pt}" width="${Wd-pl-pr}" height="${Ht-pt-pb}" fill="transparent"/></svg>`;
-  el.innerHTML=s;
-  const hit=el.querySelector('#bb_fhit'),xh=el.querySelector('#bb_xh'),svg=el.querySelector('svg');
-  const f=e=>{const pt0=(e.touches?e.touches[0]:e),b=svg.getBoundingClientRect(),i=Math.round(((pt0.clientX-b.left)/b.width*Wd-pl)/(Wd-pl-pr)*(n-1));if(i<0||i>=n)return;xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.setAttribute('opacity',.5);const d=fan[i];showTip(e,`<b>${fmtM(d[1])}</b>Profit so far, week ${i+1}<br>Range ${fmtM(d[0])} to ${fmtM(d[2])}`)};
-  hit.onmousemove=f;hit.ontouchmove=f;hit.ontouchstart=f;hit.onmouseleave=()=>{hideTip();xh.setAttribute('opacity',0)};
-  document.getElementById('bb_projnote').textContent=`Total profit after costs over ${p.years} year${p.years>1?'s':''}, with players growing ${pct(p.growth,0)} a year.`;
-  const qs=a=>{const b=a.slice().sort((x,y)=>x-y);return [q(b,.1),q(b,.5),q(b,.9),b.filter(x=>x<0).length/b.length]};
-  document.getElementById('bb_ytab').innerHTML=`<tr><th>Year</th><th>Handle</th><th>Revenue</th><th>Profit (middle)</th><th>Range</th><th>Losing year</th></tr>`+yrs.map((y,i)=>{const o=qs(y.op);return `<tr><td>${i+1}</td><td>${fmtM(y.H)}</td><td>${fmtM(mean(y.net))}</td><td class="${o[1]<0?'bb-dn':''}">${fmtM(o[1])}</td><td>${fmtM(o[0])} to<br>${fmtM(o[2])}</td><td>${pct(o[3],0)}</td></tr>`}).join('');
-}
-function lossWeek(p,users,N=2500){const r=rng(12345);let l=0,m=0;for(let i=0;i<N;i++){const w=i%52,[H,g]=wk(p,users,w,r);if(g<0)l++;m+=g/H}return [l/N,m/N]}
-function drawScale(){
-  const p={...R.p},sizes=[25,100,1e3,1e4,1e5,1e6,5e6];
-  const gp={...p,...GS_MARGINS};
-  const A=sizes.map(u=>lossWeek(p,u)),B=sizes.map(u=>lossWeek(gp,u));
-  const el=document.getElementById('bb_scale'),Wd=VW(),Ht=210,pl=34,pr=54,pt=10,pb=24;
-  const X=i=>pl+i/(sizes.length-1)*(Wd-pl-pr),Y=v=>pt+(1-v/.5)*(Ht-pt-pb);
-  let s=`<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Chance of a losing week by number of players">`;
-  for(const g of [0,.1,.2,.3,.4,.5])s+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(g)}" y2="${Y(g)}" stroke="rgba(255,255,255,${g?.06:.18})"/><text x="${pl-6}" y="${Y(g)+4}" text-anchor="end">${g*100}%</text>`;
-  sizes.forEach((u,i)=>s+=`<text x="${X(i)}" y="${Ht-6}" text-anchor="middle">${num(u)}</text>`);
-  for(const [arr,col,name] of [[A,'#10a957','Big book'],[B,'#8c8cff','GridStock']]){
-    s+=`<path d="${arr.map((a,i)=>`${i?'L':'M'}${X(i)},${Y(Math.min(.5,a[0]))}`).join('')}" fill="none" stroke="${col}" stroke-width="2"/>`;
-    arr.forEach((a,i)=>s+=`<circle cx="${X(i)}" cy="${Y(Math.min(.5,a[0]))}" r="4.5" fill="${col}" stroke="#101312" stroke-width="2"/><circle class="bb-hit" cx="${X(i)}" cy="${Y(Math.min(.5,a[0]))}" r="14" fill="transparent" data-t="${name}, ${num(sizes[i])} players" data-v="${pct(a[0])} of weeks lose, average hold ${pct(a[1])}"/>`);
-  }
-  {const ya=Y(Math.min(.5,A[A.length-1][0])),yb=Y(Math.min(.5,B[B.length-1][0]));let a=ya,b=yb;if(Math.abs(a-b)<14){const m=(a+b)/2,up=a<=b;a=m+(up?-7:7);b=m+(up?7:-7)}
-   s+=`<text x="${X(sizes.length-1)+8}" y="${a+4}" style="fill:#eef3f0">Big book</text><text x="${X(sizes.length-1)+8}" y="${b+4}" style="fill:#eef3f0">GridStock</text>`}
-  s+=`</svg>`;el.innerHTML=s;
-  el.querySelectorAll('.bb-hit').forEach(h=>{const f=e=>showTip(e,`<b>${h.dataset.t}</b>${h.dataset.v}`);h.onmousemove=f;h.ontouchstart=f;h.onmouseleave=hideTip;h.ontouchend=()=>setTimeout(hideTip,1500)});
-  const ea=expected(p,p.users,0),eb=expected(gp,p.users,0);
-  document.getElementById('bb_cmp').innerHTML=`<tr><th></th><th>Big book</th><th>GridStock</th></tr>
-  <tr><td>House keeps per $100 bet</td><td>$${(ea.g/ea.H*100).toFixed(2)}</td><td>$${(eb.g/eb.H*100).toFixed(2)}</td></tr>
-  <tr><td>After promos</td><td>$${(ea.net/ea.H*100).toFixed(2)}</td><td>$${(eb.net/eb.H*100).toFixed(2)}</td></tr>
-  <tr><td>Parlays</td><td>${pct(p.pmix,0)} of money</td><td>none</td></tr>
-  <tr><td>Losing weeks at 25 players</td><td>${pct(A[0][0],0)}</td><td>${pct(B[0][0],0)}</td></tr>
-  <tr><td>Losing weeks at 10K players</td><td>${pct(A[3][0],0)}</td><td>${pct(B[3][0],0)}</td></tr>
-  <tr><td>Losing weeks at 5M players</td><td>${pct(A[6][0],1)}</td><td>${pct(B[6][0],1)}</td></tr>`;
-}
-function drawFigs(){
-  const R1=(a,b,c)=>`<tr><td>${a}</td><td>${b}</td><td style="text-align:left">${c}</td></tr>`;
-  document.getElementById('bb_figs').innerHTML=`<tr><th>Figure</th><th>Value</th><th style="text-align:left">Type</th></tr>`+[
-    ['Sportsbook handle, 2025','$54B','<span class="bb-rep">REPORTED</span>'],
-    ['Company revenue, 2025','~$6.05B','<span class="bb-rep">REPORTED</span>'],
-    ['Adjusted EBITDA, 2025','~$620M','<span class="bb-rep">REPORTED</span>'],
-    ['Sportsbook hold, Q4 2025','slightly above 12%','<span class="bb-rep">REPORTED</span>'],
-    ['Net revenue margin, Q4 2025','~8%','<span class="bb-rep">REPORTED</span>'],
-    ['Net revenue margin, Jan to Oct 2025','~6.5%','<span class="bb-rep">REPORTED</span>'],
-    ['NFL hold, 2025 to 2026 season','16%','<span class="bb-rep">REPORTED</span>'],
-    ['Cost of bad NFL results, Sep to Oct 2025','over $300M','<span class="bb-rep">REPORTED</span>'],
-    ['Revenue per monthly player, Q4 2025 / Q3 2026','$139 / $109','<span class="bb-rep">REPORTED</span>'],
-    ['Q3 2026 revenue','$1.33B, up 16%','<span class="bb-rep">REPORTED</span>'],
-    ['2027 revenue outlook','$7.35B to $7.75B','<span class="bb-rep">REPORTED</span>'],
-    ['Monthly active players','~4.8M (Q4 2025), ~4.1M (Q3 2026)','<span class="bb-est">EST</span> revenue ÷ 3 ÷ revenue per player; includes casino'],
-    ['Weekly activity, bets, bet size, parlay mix and hold, sharps','see settings','<span class="bb-est">EST</span> not disclosed'],
-  ].map(r=>R1(...r)).join('');
-}
-window.bbInit=()=>{if(R)return;slidersUI();run()};
-let lw=innerWidth;addEventListener('resize',()=>{if((innerWidth<600)!==(lw<600)&&R&&!document.getElementById('sim-book').hidden){lw=innerWidth;draw()}});
-
-
-document.querySelectorAll('#simsw button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#simsw button').forEach(x=>x.classList.toggle('on',x===b));const bk=b.dataset.v==='book';document.getElementById('sim-gs').hidden=bk;document.getElementById('sim-book').hidden=!bk;if(bk)window.bbInit()});
-})();
 </script>
 </body>
 </html>
