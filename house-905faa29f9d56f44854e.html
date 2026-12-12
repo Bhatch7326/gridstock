@@ -418,7 +418,7 @@ let MKT='players',SEED=11;
 const P=()=>{const o={};for(const k in SL)o[k]=+$('#s_'+k).value;o.short=$('#shorts').checked;return o};
 function weeksFor(s,F){if(MKT==='players')return Object.keys(PW[s]||{}).map(Number).sort((a,b)=>a-b).map(w=>({lab:`'${String(s).slice(2)} W${w}`,A:PW[s][w].map(r=>{const k=r.pos+bk(r.pr),low=r.pr<8;return {pr:r.pr,act:r.act,pop:Math.min(1,r.pr/25),fl:r.pr*(F.lm[k]??1),fs:r.pr*(F.sm[k]??.9),low}})}));
   const Z=D.stock.seasons[s];if(!Z?.done)return [];const fin=Z.steps.at(-1).p,out=[];for(let k=0;k<Z.steps.length-1;k++){const st=Z.steps[k];if(!st.lab.startsWith('Week')&&st.lab!=='Preseason')continue;out.push({lab:`'${String(s).slice(2)} ${st.lab.replace('Week ','W').replace('Preseason','Pre')}`,A:D.stock.teams.map((t,i)=>({pr:st.p[i],act:fin[i],pop:Math.min(1,st.c.sb[i]*6+.1),fl:st.p[i],fs:st.p[i],low:false,cap:2})).filter(a=>a.pr>.5)})}return out}
-function week(A,p,r){const n=A.length,N=p.bettors,nS=Math.round(N*p.sharp),h=p.spread/2,hb=N*p.stake/n;const sd=MKT==='players'?7.8:60;
+function week(A,p,r){const n=A.length,N=p.bettors,nS=Math.round(N*p.sharp),h=p.spread/2,hb=N*p.stake/n;const sd=MKT==='players'?7.8:12;
   const z=A.map(a=>(a.act-a.pr)/sd),cN=cum(A.map(a=>1+p.hype*3*a.pop)),cS=cum(z.map(x=>Math.exp(p.skill*(p.short?Math.abs(x):x))));
   const e=new Float64Array(n);let o={mm:0,fair:0,dyn:0,pool:0,h:0},pot=0,claims=0;
   const pay=(side,stake,L,S,act)=>side>0?stake/L*act:stake/S*(2*S-Math.min(act,2*S));
@@ -451,9 +451,9 @@ function run(){if(!D)return;const p=P(),sv=$('#seas').value,ss=(sv==='all'?Objec
   $('#sweepCard').hidden=MKT!=='players';if(MKT==='players')sweep(p)}
 
 /* ---------- simulator ---------- */
-let simReady=false,SIMMKT='players',SIMLEN='season',SIMJOB=0;
+let simReady=false,SIMMKT='players',SIMLEN='season',SIMMODE='many',SIMJOB=0;
 const SSL={
-  friends:['People playing',5,500,5,25,v=>v,'How many people use the app'],
+  friends:['People playing',10,20000,10,30,v=>v.toLocaleString(),'How many people use the app'],
   bets:['Bets per person per week',1,10,1,3,v=>v,'Trades each person makes a week'],
   stake:['Average bet',5,200,5,25,v=>'$'+v,'Bet sizes vary around this'],
   hype:['Hype bias',0,2,.05,.6,v=>v.toFixed(2),'How much people pile onto stars'],
@@ -472,6 +472,7 @@ function initSim(){simReady=true;const el=$('#t-sim');
   el.innerHTML=`<h2>Simulator</h2><p class="note">Run the app forward many times with made-up crowds and see the range of outcomes for the house and the players. Results are drawn from real NFL weeks, priced with the live rules (prices learned only from other seasons).</p>
   <div class="lab"><div class="card ctl">
     <div class="seg2" id="smkt"><button data-m="players" class="on">Player shares</button><button data-m="teams">Team stock</button></div>
+    <div class="seg2" id="smode"><button data-x="one">One run (watch it)</button><button data-x="many" class="on">Many runs</button></div>
     <div class="seg2" id="slen"><button data-l="week">One week</button><button data-l="season" class="on">Full season</button></div>
     ${SGROUPS.map(([g,ks])=>`<div class="grp">${g}</div>`+ks.map(k=>{const [l,mn,mx,st,dv,f,hint]=SSL[k];return `<div class="sl"><div class="t"><label for="q_${k}">${l}</label><output id="w_${k}">${f(dv)}</output></div><input type="range" id="q_${k}" min="${mn}" max="${mx}" step="${st}" value="${dv}" style="--p:${(dv-mn)/(mx-mn)*100}%"><small>${hint}</small></div>`}).join('')).join('')}
     <button class="btn" id="srun" style="width:100%;margin-top:8px">Run simulation</button><div class="simbar"><i id="sprog"></i></div>
@@ -480,9 +481,10 @@ function initSim(){simReady=true;const el=$('#t-sim');
   for(const k in SSL){const i=$('#q_'+k);i.oninput=()=>{$('#w_'+k).textContent=SSL[k][5](+i.value);i.style.setProperty('--p',(i.value-i.min)/(i.max-i.min)*100+'%')}}
   $('#smkt').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;$$('#smkt button').forEach(x=>x.classList.toggle('on',x===b));SIMMKT=b.dataset.m};
   $('#slen').onclick=e=>{const b=e.target.closest('button[data-l]');if(!b)return;$$('#slen button').forEach(x=>x.classList.toggle('on',x===b));SIMLEN=b.dataset.l};
+  $('#smode').onclick=e=>{const b=e.target.closest('button[data-x]');if(!b)return;$$('#smode button').forEach(x=>x.classList.toggle('on',x===b));SIMMODE=b.dataset.x;$('#q_sims').closest('.sl').hidden=SIMMODE==='one'};
   $('#srun').onclick=runSim;runSim()}
 function simPool(){const keep=MKT;MKT=SIMMKT;const pool=[];try{for(const s of Object.keys(SIMMKT==='players'?PW:D.stock.seasons).sort().map(Number)){const F=SIMMKT==='players'?fitMult(s):null;const ws=weeksFor(s,F||{lm:{},sm:{}});if(ws.length)pool.push({s,ws})}}finally{MKT=keep}return pool}
-function simWeek(A,p,r,FP,sharpN){const n=A.length,teams=SIMMKT==='teams',sd=teams?60:7.8,h=p.spread/2,N=p.friends*p.bets,hb=Math.max(1,N*p.stake/n);
+function simWeek(A,p,r,FP,sharpN){const n=A.length,teams=SIMMKT==='teams',sd=teams?12:7.8,h=p.spread/2,N=p.friends*p.bets,hb=Math.max(1,N*p.stake/n);
   const z=A.map(a=>(a.act-a.pr)/sd),short=!teams&&p.shortPct>0,cN=cum(A.map(a=>1+p.hype*3*a.pop)),cS=cum(z.map(x=>Math.exp(p.skill*(short?Math.abs(x):x))));
   const e=new Float64Array(n);let house=0,hand=0;
   for(let b=0;b<N;b++){const f=b%p.friends,sh=f<sharpN,i=pick(sh?cS:cN,r),a=A[i];const side=teams?1:sh?(short&&z[i]<0?-1:1):(short&&r()<p.shortPct?-1:1);
@@ -491,9 +493,31 @@ function simWeek(A,p,r,FP,sharpN){const n=A.length,teams=SIMMKT==='teams',sd=tea
     const d=1+p.cap*Math.tanh(e[i]/hb),L=FL*d,S=FS*d;e[i]+=side*stake;
     const pay=side>0?stake/L*a.act:stake/S*(2*S-Math.min(a.act,2*S));FP[f]+=pay-stake;house+=stake-pay}
   return {house,hand}}
+
+function runOne(p,pool,job){const r=rng(Math.random()*1e9|0),sharpN=Math.round(p.friends*p.sharp),FP=new Float64Array(p.friends);
+  let weeks,season='';if(SIMLEN==='week'){const S=pool[Math.floor(r()*pool.length)];weeks=[S.ws[Math.floor(r()*S.ws.length)]]}
+  else if(SIMMKT==='teams'){const S=pool[Math.floor(r()*pool.length)];weeks=S.ws;season=S.s}
+  else{const S=pool[Math.floor(r()*pool.length)];weeks=S.ws.slice(0,17);season=S.s}
+  const rows=[],path=[];let tot=0,hand=0,k=0;
+  $('#sout').innerHTML=`<div class="kpis"><div class="kpi"><span>House profit so far</span><b id="o_tot">$0</b><span id="o_edge">&nbsp;</span></div><div class="kpi"><span>Week</span><b id="o_wk">0 / ${weeks.length}</b><span>${SIMMKT==='teams'?'Team stock':'Player shares'}${season?', real '+season+' results':''}</span></div><div class="kpi"><span>People up right now</span><b id="o_up">0%</b><span>of ${p.friends.toLocaleString()}</span></div><div class="kpi"><span>Leader</span><b id="o_top">$0</b><span id="o_bot">&nbsp;</span></div></div>
+   <div class="card"><h3>House profit, week by week</h3><div class="fig lg" id="o_ch"></div></div>
+   <div class="card"><h3>Weekly results</h3><div class="scroll"><table><thead><tr><th>Week</th><th class="r">Money bet</th><th class="r">House that week</th><th class="r">Running total</th></tr></thead><tbody id="o_tb"></tbody></table></div></div>
+   <div class="card"><h3>Final standings</h3><div id="o_lb"><p class="note">Shows when the season ends.</p></div></div>`;
+  const tick=()=>{if(job!==SIMJOB)return;const w=weeks[k],o=simWeek(w.A,p,r,FP,sharpN);tot+=o.house;hand+=o.hand;path.push(tot);rows.push([w.lab,o.hand,o.house,tot]);k++;
+    const fs=[...FP].sort((a,b)=>a-b);
+    $('#o_tot').textContent=fm(tot);$('#o_tot').className=cls(tot);$('#o_edge').textContent=pc(hand?tot/hand:0)+' of '+fm(hand)+' bet';$('#o_wk').textContent=k+' / '+weeks.length;
+    $('#o_up').textContent=Math.round(fs.filter(x=>x>0).length/fs.length*100)+'%';$('#o_top').textContent=fm(fs.at(-1));$('#o_top').className=cls(fs.at(-1));$('#o_bot').textContent='worst '+fm(fs[0]);
+    $('#o_tb').innerHTML=rows.map(x=>`<tr><td>${esc(x[0])}</td><td class="r">${fm(x[1])}</td><td class="r ${cls(x[2])}">${fm(x[2])}</td><td class="r ${cls(x[3])}"><b>${fm(x[3])}</b></td></tr>`).join('');
+    multiLine($('#o_ch'),[{c:tot<0?'#ff5c7a':'#3dff8f',v:path.length>1?path:[0,...path],n:'House',w:3}],path.length>1?rows.map(x=>x[0]):['Start',rows[0][0]]);
+    $('#sprog').style.width=(k/weeks.length*100)+'%';
+    if(k<weeks.length)setTimeout(tick,450);else{const idx=[...FP.keys()].sort((a,b)=>FP[b]-FP[a]),show=[...idx.slice(0,5),...(idx.length>10?idx.slice(-5):idx.slice(5))];
+      $('#o_lb').innerHTML=`<table><thead><tr><th>Rank</th><th>Person</th><th class="r">Result</th></tr></thead><tbody>${show.map(i=>`<tr><td>${idx.indexOf(i)+1}</td><td>Person ${i+1}${i<sharpN?' (sharp)':''}</td><td class="r ${cls(FP[i])}">${fm(FP[i])}</td></tr>`).join('')}</tbody></table><p class="note" style="margin-top:8px">Top 5 and bottom 5 of ${p.friends.toLocaleString()}. Run it again for a different season and crowd.</p>`}};
+  tick()}
 function pctl(a,q){return a[Math.min(a.length-1,Math.max(0,Math.round(q*(a.length-1))))]}
 function runSim(){if(!D)return;const job=++SIMJOB,p={};for(const k in SSL)p[k]=+$('#q_'+k).value;
   const pool=simPool();if(!pool.length){$('#sout').innerHTML='<div class="card"><p class="note">No completed weeks for this market yet.</p></div>';return}
+  if(SIMMODE==='one')return runOne(p,pool,job);
+  const work=p.friends*p.bets*(SIMLEN==='week'?1:17);if(work*p.sims>6e7){p.sims=Math.max(20,Math.floor(6e7/work/10)*10);toast(`Big crowd: running ${p.sims} simulations to keep it fast`)}
   const r=rng(Math.random()*1e9|0),sharpN=Math.round(p.friends*p.sharp),H=[],E=[],FR=[],TOP=[],UP=[],paths=[];let i=0;
   const step=()=>{if(job!==SIMJOB)return;const end=Math.min(p.sims,i+50);
     for(;i<end;i++){const FP=new Float64Array(p.friends);let house=0,hand=0,path=[];
