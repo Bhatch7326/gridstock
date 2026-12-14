@@ -103,7 +103,7 @@ main{padding:16px 14px 0}
 .chips button{flex:none;border:1px solid var(--line2);background:var(--chip);color:var(--mut);border-radius:99px;padding:0 15px;min-height:36px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;transition:all .2s}
 .chips button:hover{color:var(--ink);border-color:rgba(255,255,255,.28)}
 .chips button.on{background:var(--acc);color:#04130a;border-color:var(--acc);box-shadow:0 0 18px -4px rgba(61,255,143,.7)}
-input[type=search],input[type=text],input[type=number],input[type=email],select{font:15px Inter,system-ui,sans-serif;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.035);color:var(--ink);transition:border-color .2s,box-shadow .2s}
+input[type=search],input[type=text],input[type=number],input[type=email],input[type=password],select{font:15px Inter,system-ui,sans-serif;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.035);color:var(--ink);transition:border-color .2s,box-shadow .2s}
 input:focus,select:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px rgba(61,255,143,.12)}
 input[type=search]{padding-left:42px;background:rgba(255,255,255,.035) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%238b9690' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") 14px 50% no-repeat}
 select option{background:#101512}
@@ -181,6 +181,8 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .toast::before{content:"✓";position:absolute;left:12px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:var(--acc);color:#04130a;font-size:12px;display:grid;place-items:center;font-weight:800}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .empty{text-align:center;padding:24px 8px;color:var(--mut)}
+.lnk{background:none;border:0;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer;padding:0;min-height:36px}.foot .lnk{color:var(--mut)}
+.aerr{color:var(--dn);font-size:13.5px;margin:10px 0 0}
 /* view entrance */
 .enter{animation:vin .45s var(--ease)}
 @keyframes vin{from{opacity:0;transform:translateY(10px)}}
@@ -263,7 +265,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 <body>
 <div id="boot" class="onb"><div class="logo" style="margin-bottom:14px"><i><svg viewBox="0 0 24 24" fill="none" stroke="#04130a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i>GridStock</div><p class="mut">Loading the football market… <span id="prog"></span></p></div>
 <div id="onb" class="onb" hidden><div class="hero"><div>
-  <div class="logo" style="margin-bottom:28px"><i><svg viewBox="0 0 24 24" fill="none" stroke="#04130a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i>GridStock</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px"><div class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="#04130a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i>GridStock</div><button class="btn ghost" id="oLogin2" style="width:auto;min-height:40px;padding:0 16px;font-size:14px">Log in</button></div>
   <span class="eyebrow">● 2026 season is live</span>
   <h1>Own a piece of <em>your team.</em></h1>
   <p class="lede">A play-money stock market for football. Start with $1,000 and see if you can beat your friends.</p>
@@ -277,6 +279,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
   <label class="lbl" for="oSeason">Season to play</label><select id="oSeason"></select>
   <p></p><button class="btn play" id="oGo">Start with $1,000</button>
   <p class="note" style="margin-top:10px;text-align:center">Play money only. Results are real NFL games; you'll see them one week at a time.</p>
+  <p class="note" style="margin:14px 0 0;text-align:center;border-top:1px solid var(--line);padding-top:14px">Already playing on another phone or browser? <button class="lnk" id="oLogin">Log in</button></p>
 </div></div></div>
 <div id="app" class="app" hidden>
   <div class="top"><div class="row1"><span class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="#04130a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i>GridStock</span><span class="wk" id="wk"></span></div>
@@ -288,7 +291,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
     <section id="v-stack" hidden></section>
     <section id="v-port" hidden></section>
     <section id="v-lead" hidden></section>
-    <div class="foot"><span id="who"></span> · <button id="restart" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:36px">New game</button><br>Play money. Data from public NFL stats (nflverse). Not affiliated with the NFL.</div>
+    <div class="foot"><span id="who"></span> · <button class="lnk" id="acct">Save account</button> · <button id="restart" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:36px">New game</button><br>Play money. Data from public NFL stats (nflverse). Not affiliated with the NFL.</div>
   </main>
 </div>
 <nav class="tabs" id="tabs" hidden><div class="in"><div class="brand logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="#04130a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i></div>
@@ -383,7 +386,7 @@ const stepName=k=>{const l=steps()[k].lab;return l==='Preseason'?'Preseason':l};
 function record(t,k=G.k){const st=steps()[k];const w=st.wins[TI(t)];let g=0;for(const wk in TW[G.s])if(+wk<=Math.min(k,nReg(G.s)))for(const r of TW[G.s][wk])if(r.t===t&&r.act!=null)g++;const W=Math.floor(w),T=w%1?1:0;return `${W}–${g-W-T}${T?'–1':''}`}
 
 /* ---------- state ---------- */
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}pushBoard()};
+const save=()=>{G.sv=Date.now();try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}pushBoard()};
 // Dec 11 2026 payout change: convert team holdings at equal dollar value (old sell price -> new sell price), cost basis kept
 function migrate(){if((G.pv||1)>=2)return;const L=D.legacy;if(L&&Object.keys(G.team).length){const c=(+G.s===L.s&&G.k===L.k)?L.c:steps()[G.k].c;
   const oldBid=t=>{const i=TI(t);const f=Object.keys(L.w).reduce((a,k)=>a+L.w[k]*c[k][i],0);return isEnd()?f:f*(1-SPREAD)};
@@ -434,7 +437,7 @@ function render(){calcDemand();
   const tv=liveTotal(),ch=tv/1000-1,isLv=liveOK()&&LIVE.on;
   tween($('#tv'),tv);$('#tc').innerHTML=`<span class="chg ${ch>=0?'up':'dn'}">${ch>=0?'▲':'▼'} ${pc(ch)}</span>`;
   $('#tsub').innerHTML=`${isLv?'<span class="lvchip">● LIVE · provisional</span> ':''}${fm(G.cash)} cash · ${fm(teamVal())} team stock · ${fm(isLv?psLive():psVal())} player shares`;
-  $('#wk').textContent=G.live?`${G.s} live · Week ${G.k+1}`:`${G.s} · ${stepName(G.k)}`;$('#who').textContent=G.name;
+  $('#wk').textContent=G.live?`${G.s} live · Week ${G.k+1}`:`${G.s} · ${stepName(G.k)}`;$('#who').textContent=G.name;acctFoot();
   for(const v of ['home','teams','players','stack','port','lead'])$('#v-'+v).hidden=v!==VIEW;
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));
   ({home:rHome,teams:rTeams,players:rPlayers,stack:rStack,port:rPort,lead:rLead})[VIEW]();
@@ -450,7 +453,7 @@ function rHome(){
   const hold=Object.keys(G.team).length;
   const tip=!hold&&!G.ps.length&&(G.k===0||G.live&&G.vals.length<2)?`<div class="card"><h3>Get started</h3><p>Buy a team you believe in on the <b>Teams</b> tab, and a few players for Week ${nextWeek()||''} on the <b>Players</b> tab. ${G.live?'Results come in from the real games after Monday night.':'Then come back and press Play.'}</p><div class="split"><button class="btn" data-go="teams">Browse teams</button><button class="btn ghost" data-go="players">Browse players</button></div></div>`:'';
   const tvv=total(),parts=[['Cash',G.cash,'#8b9690'],['Team stock',teamVal(),'#3dff8f'],['Player shares',psVal(),'#5ab4ff']];
-  el.innerHTML=`${ticker()}<div class="dash"><div>${installCard()}${liveCard()}${tip}
+  el.innerHTML=`${ticker()}<div class="dash"><div>${acctCard()}${installCard()}${liveCard()}${tip}
   <div class="card">${waiting()?`<h3>Week ${G.k+1} is live</h3><p>Pick your players and teams before their games kick off; each one locks at kickoff. Results come in after Monday night's game, usually by Tuesday morning. Come back then to see how you did.</p><p class="note">${nextKick()}</p>`:pl?`<button class="btn play" id="playBtn">${esc(pl)} ▶</button><p class="note" style="margin:10px 0 0;text-align:center">${pend.length?`${pend.length} player share${pend.length>1?'s':''} ride on ${esc(steps()[G.k+1].lab)}. `:''}${hold?`Your ${hold} team stock${hold>1?'s':''} will reprice.`:'Your team stocks reprice after every game.'}</p>`:`<h3>Season over</h3><p>You finished with <b>${fm(total())}</b>, ${pc(total()/1000-1)} on your $1,000.</p><button class="btn" id="shareBtn">Copy my score for the group chat</button><p></p><button class="btn ghost" id="againBtn">Play another season</button>`}</div>
   <div class="card"><h3>Your season</h3><div class="fig big" id="hChart"></div></div></div><div>
   <div class="card"><h3>Your mix</h3><div class="mix">${parts.map(([n,v,c])=>`<i style="background:${c}" data-w="${(v/tvv*100).toFixed(2)}"></i>`).join('')}</div><div class="legend">${parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} <b>${fm(v,0)}</b></span>`).join('')}</div></div>
@@ -458,7 +461,7 @@ function rHome(){
   <div class="card"><h3>Hot right now</h3><div class="list">${movers().map(teamRow).join('')}</div></div></div></div>`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.mix i').forEach(i=>i.style.width=i.dataset.w+'%')));
   lineChart($('#hChart'),G.vals,G.vals.map((_,i)=>i===G.vals.length-1?'Now':G.k-(G.vals.length-1-i)>=0?stepName(G.k-(G.vals.length-1-i)):'Start'));
-  $('#insX')&&($('#insX').onclick=()=>{localStorage.setItem('gs-ins','x');$('#insCard').remove()});$('#insGo')&&($('#insGo').onclick=async()=>{DEFER.prompt();const r=await DEFER.userChoice;DEFER=null;if(r.outcome==='accepted')localStorage.setItem('gs-ins','x');render()});
+  $('#acX')&&($('#acX').onclick=()=>{localStorage.setItem('gs-acx',Date.now());$('#acCard').remove()});$('#acGo')&&($('#acGo').onclick=acctSheet);$('#insX')&&($('#insX').onclick=()=>{localStorage.setItem('gs-ins','x');$('#insCard').remove()});$('#insGo')&&($('#insGo').onclick=async()=>{DEFER.prompt();const r=await DEFER.userChoice;DEFER=null;if(r.outcome==='accepted')localStorage.setItem('gs-ins','x');render()});
   $('#playBtn')&&($('#playBtn').onclick=play);$('#shareBtn')&&($('#shareBtn').onclick=share);$('#againBtn')&&($('#againBtn').onclick=()=>{showOnb()});
 }
 function nextKick(){const w=G.k+1,now=Date.now(),ks=TEAMS.map(t=>KO(w,t)).filter(x=>x&&x>now).sort((a,b)=>a-b);if(!ks.length)return 'All of this week’s games have kicked off.';const d=new Date(ks[0]);return `Next kickoff: ${d.toLocaleString(undefined,{weekday:'long',hour:'numeric',minute:'2-digit'})}.`}
@@ -693,13 +696,14 @@ async function share(){const txt=`I turned $1,000 into ${fm(total(),0)} (${pc(to
 /* ---------- leaderboard (shared db) + house view (owner only) ---------- */
 let BERR='',DB=null,ME=null,USER=null,OWNER=false,BOARD=[],BSTATE='loading',CANW=null,lastPush='',pushT=null;
 function snapshotDoc(){return {pv:G.pv||1,n:G.name,s:G.s,live:!!G.live,k:G.k,tv:+total().toFixed(2),lv:liveOK()&&LIVE.on?+liveTotal().toFixed(2):null,cash:+G.cash.toFixed(2),fees:+(G.fees||0).toFixed(2),team:Object.fromEntries(Object.entries(G.team).map(([t,x])=>[t,{sh:+x.sh.toFixed(4),cost:+x.cost.toFixed(2)}])),ps:G.ps.map(p=>({id:p.id,n:p.n,t:p.t,w:p.w,cost:+p.cost.toFixed(2),pr:p.pr,sd:isS(p)?'s':'l',px:+p.price.toFixed(2)})),vals:G.vals.slice(-40).map(x=>+x.toFixed(2)),st:(G.st||[]).map(x=>({k:x.k,r:x.r,w:x.w,stake:+x.stake.toFixed(2),n:x.legs.map(l=>l.n)})),at:Date.now()}}
-function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(error){BERR='save: '+error.message;if(VIEW==='lead')rLead();setTimeout(pushBoard,20000)}if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
+function pushBoard(){if(!DB||!ME||!G)return;clearTimeout(pushT);pushT=setTimeout(async()=>{pushSave();const d=snapshotDoc(),key=JSON.stringify({...d,at:0});if(key===lastPush)return;const {error}=await DB.from('players').upsert({id:ME,doc:d,updated_at:new Date().toISOString()});if(error){BERR='save: '+error.message;if(VIEW==='lead')rLead();setTimeout(pushBoard,20000)}if(!error){lastPush=key;const i=BOARD.findIndex(x=>x.id===ME);if(i<0)BOARD.push({...d,id:ME});else BOARD[i]={...d,id:ME};if(VIEW==='lead')rLead()}},1200)}
 async function initShared(){
   try{const C=window.GS_CONFIG||{};if(!window.supabase||!C.url||!C.key){BERR=!window.supabase?'library did not load':'missing config';BSTATE='off';if(VIEW==='lead')rLead();return}
     const sb=window.supabase.createClient(C.url,C.key);DB=sb;
     let {data:{session}}=await sb.auth.getSession();
     if(!session){const r=await sb.auth.signInAnonymously();session=r.data?.session;if(r.error)BERR='sign-in: '+r.error.message}
-    ME=session?.user?.id||null;if(!ME){BSTATE='off';if(VIEW==='lead')rLead();SHTRY=(SHTRY||0)+1;if(SHTRY<6)setTimeout(initShared,15000*SHTRY);return}
+    ME=session?.user?.id||null;USER=session?.user||null;if(!ME){BSTATE='off';if(VIEW==='lead')rLead();SHTRY=(SHTRY||0)+1;if(SHTRY<6)setTimeout(initShared,15000*SHTRY);return}
+    await syncSave();acctFoot();
     try{const {data:adm}=await sb.from('admins').select('email').limit(1);OWNER=!!adm?.length}catch(e){}
     const to=setTimeout(()=>{if(BSTATE==='loading'){BSTATE='slow';if(VIEW==='lead')rLead()}},10000);
     const {data,error}=await sb.from('players').select('id,doc');clearTimeout(to);
@@ -707,6 +711,81 @@ async function initShared(){
     BOARD=(data||[]).map(r=>({...r.doc,id:r.id}));BSTATE='ok';CANW=true;calcDemand();if(VIEW!=='lead')softRender();
     sb.channel('players-live').on('postgres_changes',{event:'*',schema:'public',table:'players'},p=>{const r=p.new;if(!r?.id)return;const i=BOARD.findIndex(x=>x.id===r.id),row={...r.doc,id:r.id};if(i<0)BOARD.push(row);else BOARD[i]=row;calcDemand();if(VIEW==='lead')rLead();else softRender()}).subscribe();
     if(VIEW==='lead')rLead();pushBoard()}catch(e){BERR='error: '+(e?.message||e);BSTATE='off';if(VIEW==='lead')rLead()}}
+/* ---------- accounts: save the anonymous player with email + password, log in on other devices ---------- */
+// Full game state lives in localStorage and is mirrored to the private `saves` table (one row per auth user).
+// localStorage 'gs-uid' remembers which auth user the local game belongs to.
+let lastSave='',SAVEERR='';
+const isAnon=()=>!USER||USER.is_anonymous!==false&&!USER.email;
+function pushSave(){if(!DB||!ME||!G)return;const j=JSON.stringify(G);if(j===lastSave)return;
+  DB.from('saves').upsert({id:ME,g:G,updated_at:new Date().toISOString()}).then(({error})=>{if(error)SAVEERR=error.message;else{lastSave=j;SAVEERR='';try{localStorage.setItem('gs-uid',ME)}catch(e){}}})}
+function adopt(g){if(!g||!ST.seasons[g.s]||typeof g.cash!=='number')return false;G=g;G.fees??=0;G.st??=[];G.ps??=[];fitMult(G.s);migrate();lastSave=JSON.stringify(G);
+  try{localStorage.setItem(KEY,JSON.stringify(G));localStorage.setItem('gs-uid',ME)}catch(e){}return true}
+async function fetchSave(){const {data,error}=await DB.from('saves').select('g,updated_at').eq('id',ME).maybeSingle();if(error){SAVEERR=error.message;return null}return data}
+// On load: take the account's saved game when this device has none, has another user's game, or has an older copy.
+async function syncSave(){try{const uid=localStorage.getItem('gs-uid');
+  if(G&&!uid){localStorage.setItem('gs-uid',ME);return}
+  if(isAnon()&&uid===ME)return;
+  const row=await fetchSave();
+  if(row&&(!G||uid!==ME||(row.g?.sv||0)>(G.sv||0))){if(adopt(row.g)){VIEW='home';showApp()}}
+  else if(G)localStorage.setItem('gs-uid',ME)}catch(e){}}
+function acctFoot(){const b=$('#acct');if(b)b.textContent=isAnon()?'Save account':'Account'}
+function acctCard(){if(!DB||!ME||!isAnon()||Date.now()-(+localStorage.getItem('gs-acx')||0)<7*864e5)return '';
+  return `<div class="card" id="acCard" style="border-color:rgba(61,255,143,.35)"><div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1"><b>Save your account</b><div class="note">Your portfolio only lives on this device right now. Add an email and password so you can log back in on any phone or browser.</div></div><button class="x" id="acX" aria-label="Dismiss" style="background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;width:36px;height:36px">×</button></div><button class="btn" id="acGo" style="margin-top:12px">Save my account</button></div>`}
+function authMsg(e){const m=(e?.message||String(e||'')).toLowerCase();
+  if(m.includes('invalid login'))return 'That email and password don’t match an account.';
+  if(m.includes('already')&&(m.includes('registered')||m.includes('exists')))return 'That email already has an account. Log in with it instead.';
+  if(m.includes('not authorized')||m.includes('confirm')||m.includes('sending'))return 'Saving accounts isn’t switched on yet. Your game is still safe on this device; try again later.';
+  if(m.includes('password')&&(m.includes('6')||m.includes('short')||m.includes('weak')))return 'Use a password with at least 6 characters.';
+  if(m.includes('rate')||m.includes('too many'))return 'Too many tries. Wait a minute and try again.';
+  return 'Something went wrong: '+(e?.message||e)}
+const acctForm=(btn)=>`<label class="lbl" for="aEm">Email</label><input type="email" id="aEm" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+  <label class="lbl" for="aPw">Password</label><input type="password" id="aPw" autocomplete="${btn==='Log in'?'current-password':'new-password'}" placeholder="At least 6 characters">
+  <p class="aerr" id="aErr" hidden></p><p></p><button class="btn" id="aGo">${btn}</button>`;
+function bindForm(s,fn){const go=s.querySelector('#aGo'),err=s.querySelector('#aErr'),em=s.querySelector('#aEm'),pw=s.querySelector('#aPw');
+  const run=async()=>{const e=em.value.trim(),p=pw.value;err.hidden=true;
+    if(!/^\S+@\S+\.\S+$/.test(e)){err.textContent='Enter a valid email.';err.hidden=false;return}
+    if(p.length<6){err.textContent='Use a password with at least 6 characters.';err.hidden=false;return}
+    if(!DB){err.textContent='Can’t reach the server right now. Check your connection and try again.';err.hidden=false;return}
+    const t=go.textContent;go.disabled=true;go.textContent='One sec…';
+    try{const m=await fn(e,p);if(m){err.textContent=m;err.hidden=false}}catch(x){err.textContent=authMsg(x);err.hidden=false}
+    go.disabled=false;go.textContent=t};
+  go.onclick=run;pw.onkeydown=k=>{if(k.key==='Enter')run()}}
+function acctSheet(){
+  if(!isAnon()){openSheet(`<div class="hd"><h2 style="font-size:20px">Your account</h2><button class="x" aria-label="Close">×</button></div>
+    <p>Logged in as <b>${esc(USER.email||'')}</b>. Your game saves to your account, so you can log in on any phone or browser.</p>
+    <p class="note">Logging out removes the game from this device only. Log back in to pick it up again.</p><p></p><button class="btn ghost" id="aOut">Log out on this device</button>`,
+    s=>{s.querySelector('#aOut').onclick=logOut});return}
+  openSheet(`<div class="hd"><h2 style="font-size:20px">Save your account</h2><button class="x" aria-label="Close">×</button></div>
+    <p class="note" style="margin-top:0">Keep your portfolio if you switch phones, clear your browser, or want to play on your laptop too. Your name on the leaderboard stays the same.</p>
+    ${acctForm('Save my account')}
+    <p class="note" style="margin-top:14px;text-align:center">Already saved an account on another device? <button class="lnk" id="aSw">Log in</button></p>`,
+    s=>{s.querySelector('#aSw').onclick=loginSheet;bindForm(s,saveAcct)})}
+async function saveAcct(email,password){
+  // two steps: attach the email (confirmed instantly while "Confirm email" is off), then set the password
+  if(!USER?.email){const {data,error}=await DB.auth.updateUser({email});if(error)return authMsg(error);
+    if(!data.user?.email)return 'Saving accounts isn’t switched on yet. Your game is still safe on this device; try again later.';USER=data.user}
+  const {data,error}=await DB.auth.updateUser({password});if(error)return authMsg(error);
+  try{const r=await DB.auth.refreshSession();USER=r.data?.user||data.user}catch(e){USER=data.user}
+  lastSave='';pushSave();acctFoot();closeSheet();if(G)render();toast('Account saved. Log in with '+email+' on any device');return ''}
+function loginSheet(){
+  openSheet(`<div class="hd"><h2 style="font-size:20px">Log in</h2><button class="x" aria-label="Close">×</button></div>
+    <p class="note" style="margin-top:0">Use the email and password you saved your account with.${G&&G.vals?.length>1?' Your saved game will replace the one on this device.':''}</p>
+    ${acctForm('Log in')}
+    <p class="note" style="margin-top:14px">Forgot your password? Message whoever sent you GridStock and they can reset it.</p>`,s=>bindForm(s,logIn))}
+async function logIn(email,password){
+  const prev=ME,wasAnon=isAnon();
+  // drop this device's throwaway leaderboard row first (only the owner can delete it, so do it before switching users)
+  if(wasAnon&&prev){try{await DB.from('players').delete().eq('id',prev)}catch(e){}}
+  const {data,error}=await DB.auth.signInWithPassword({email,password});
+  if(error){if(wasAnon&&prev&&G){lastPush='';pushBoard()}return authMsg(error)}
+  USER=data.user;ME=data.user.id;BOARD=BOARD.filter(r=>r.id!==prev);lastPush='';lastSave='';
+  const row=await fetchSave();
+  if(row&&adopt(row.g)){closeSheet();VIEW='home';showApp();toast('Welcome back, '+(G.name||'player'))}
+  else if(G){try{localStorage.setItem('gs-uid',ME)}catch(e){}closeSheet();showApp();toast('Logged in. Your game here is now saved to your account')}
+  else{closeSheet();toast('Logged in. No saved game yet, so start one')}
+  acctFoot();calcDemand();return ''}
+function logOut(){openSheet(`<div class="hd"><h2 style="font-size:20px">Log out?</h2><button class="x" aria-label="Close">×</button></div><p>Your game stays saved to your account. Log back in anytime to pick it up.</p><div class="split"><button class="btn ghost" id="no">Cancel</button><button class="btn red" id="yes">Log out</button></div>`,
+  s=>{s.querySelector('#no').onclick=closeSheet;s.querySelector('#yes').onclick=async()=>{clearTimeout(pushT);try{await DB?.auth.signOut({scope:'local'})}catch(e){}try{localStorage.removeItem(KEY);localStorage.removeItem('gs-uid')}catch(e){}location.reload()}})}
 let LB='mine',SHTRY=0;
 function rLead(){
   const el=$('#v-lead');if(!G)return;
@@ -766,6 +845,7 @@ async function start(){
   $('#oSeason').innerHTML=(live?`<option value="${live}">${live} live season: Week ${ST.seasons[live].steps.length} is on now</option>`:'')+seas.map(s=>`<option value="${s}">${s} season replay (play it week by week now)</option>`).join('');
   try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&ST.seasons[j.s]&&typeof j.cash==='number'){G=j;G.fees??=0;G.st??=[];fitMult(G.s);migrate()}}catch(e){}
   $('#oGo').onclick=()=>{newGame($('#oName').value.trim().slice(0,20),$('#oSeason').value);VIEW='home';showApp();pollLive();loadESPN();toast('You have $1,000. Go build a portfolio!')};
+  $('#oLogin').onclick=$('#oLogin2').onclick=loginSheet;$('#acct').onclick=acctSheet;
   $('#tabs').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;VIEW=b.dataset.v;render();window.scrollTo({top:0})};
   document.body.addEventListener('click',e=>{const t=e.target.closest('[data-team]');if(t&&!t.closest('.sheet')){teamSheet(t.dataset.team);return}const p=e.target.closest('[data-player]');if(p){playerSheet(p.dataset.player);return}const ho=e.target.closest('[data-hold]');if(ho){holdSheet(ho.dataset.hold);return}const g=e.target.closest('[data-go]');if(g){VIEW=g.dataset.go;render()}});
   $('#restart').onclick=()=>openSheet(`<div class="hd"><h2 style="font-size:20px">Start a new game?</h2><button class="x" aria-label="Close">×</button></div><p>Your current portfolio will be cleared.</p><div class="split"><button class="btn ghost" id="no">Keep playing</button><button class="btn red" id="yes">New game</button></div>`,s=>{s.querySelector('#no').onclick=closeSheet;s.querySelector('#yes').onclick=()=>{closeSheet();showOnb()}});
